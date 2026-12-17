@@ -98,30 +98,52 @@ Windows (also needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the in
 
 The version (`-Version` / `-p:Version=`) becomes the assembly, file and installer version.
 
-## Signing (optional - no certificate yet)
+## Releases and signing
 
-Builds are **unsigned** unless a certificate is passed; `build.ps1` prints a warning then.
-Unsigned setups work but SmartScreen warns on first run. When a certificate is available,
-`build.ps1` signs `A5Plugin.dll`, the setup and its uninstaller with `signtool` (Windows SDK):
+Release builds are signed through **SignPath Foundation** (free code signing for open-source
+projects) by GitHub Actions; see [docs/SIGNING.md](docs/SIGNING.md) for the one-time setup.
+
+- `.github/workflows/ci.yml` - every push and pull request: tests, build and an unsigned
+  installer as a workflow artifact.
+- `.github/workflows/release.yml` - a pushed `vX.Y.Z` tag builds the plugin, has SignPath sign
+  `A5Plugin.dll` (release-signing policy), builds the installer around the signed DLL, has SignPath
+  sign the installer and drafts a GitHub release with both files. A manual run of the workflow
+  does the same with the test-signing policy and keeps the files as workflow artifacts only.
+- `.signpath/artifact-configurations/` - the two SignPath artifact configurations (`plugin-dll`,
+  `installer`) the workflow refers to, kept here for review; SignPath holds the live copies.
+
+SignPath signs remotely, so the uninstaller that Inno Setup writes at install time stays unsigned
+in CI builds (Windows shows "unknown publisher" only on the uninstall elevation prompt).
+
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: members of the [uabcodus](https://github.com/uabcodus) GitHub organisation
+- Approvers: owners of the [uabcodus](https://github.com/uabcodus) GitHub organisation
+
+Only binaries built by this repository's `release` workflow from a tagged commit are signed, and
+every release signing request is approved manually in SignPath.
+
+**Privacy:** this program will not transfer any information to other networked systems unless
+specifically requested by the user or the person installing or operating it. It only reads the
+invoice file the user picks in Apskaita5's import dialog.
+
+### Signing locally with your own certificate
+
+`build.ps1` can also sign with a certificate of your own (`signtool`, Windows SDK); without one
+it builds unsigned and warns:
 
 ```powershell
 $env:SIGN_PFX_PASSWORD = "..."; .\build.ps1 -Version 1.0.1 -CertificatePath C:\keys\sors.pfx
 .\build.ps1 -Version 1.0.1 -CertificateThumbprint <sha1 of a cert in the store or on a token>
 .\build.ps1 -Version 1.0.1 -TrustedSigningDlib <path>\Azure.CodeSigning.Dlib.dll -TrustedSigningMetadata metadata.json
+.\build.ps1 -PluginDll signed\A5Plugin.dll   # package an already signed DLL, no test/build
 ```
 
 `-TimestampUrl` overrides the timestamp server; `-SignToolPath` / `-IsccPath` override tool lookup.
 Never commit a `.pfx` (`.gitignore` excludes them).
-
-Candidate certificate sources:
-
-- **SignPath Foundation** - free code signing for open-source projects. Requires the repository
-  to be public under an OSI licence and the release to be built by CI (e.g. GitHub Actions)
-  so SignPath can verify the binary came from the source; signing then happens in SignPath's
-  service rather than through `build.ps1`'s certificate options.
-- **Azure Trusted Signing** (Artifact Signing) - paid monthly subscription, Microsoft-managed
-  certificate after identity validation of the organisation; works from any build machine with
-  `-TrustedSigningDlib` / `-TrustedSigningMetadata` and an Azure login.
 
 ## Install and uninstall
 

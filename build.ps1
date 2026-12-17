@@ -18,6 +18,9 @@
                                     Azure Trusted Signing (Artifact Signing); signtool authenticates
                                     through DefaultAzureCredential (az login, env vars, managed identity)
 
+  -PluginDll <A5Plugin.dll> skips the test and build steps and packages that DLL as is. CI uses it
+  to wrap a DLL that SignPath already signed; the setup is then signed by SignPath too.
+
 .EXAMPLE
   .\build.ps1 -Version 1.0.1
   .\build.ps1 -Version 1.0.1 -CertificateThumbprint 0123456789ABCDEF0123456789ABCDEF01234567
@@ -35,7 +38,8 @@ param(
     [string]$TrustedSigningMetadata = "",
     [string]$TimestampUrl = "",
     [string]$SignToolPath = "",
-    [string]$IsccPath = ""
+    [string]$IsccPath = "",
+    [string]$PluginDll = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -96,18 +100,24 @@ function Invoke-Sign([string]$File) {
     Invoke-Checked $SignToolPath @("verify", "/pa", "/v", $File)
 }
 
-if (-not $SkipTests) {
-    Invoke-Checked "dotnet" @("test", (Join-Path $root "tests\Sors.Apskaita5.Tests\Sors.Apskaita5.Tests.csproj"), "-c", $Configuration)
-}
-
-$buildArgs = @("build", (Join-Path $root "src\A5Plugin\A5Plugin.csproj"), "-c", $Configuration)
-if ($Version) { $buildArgs += "-p:Version=$Version" }
-Invoke-Checked "dotnet" $buildArgs
-
 New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
 $dll = Join-Path $artifacts "A5Plugin.dll"
-Copy-Item (Join-Path $root "src\A5Plugin\bin\$Configuration\net35\A5Plugin.dll") $dll -Force
-Invoke-Sign $dll
+
+if ($PluginDll) {
+    $source = (Resolve-Path $PluginDll).Path
+    if ($source -ne $dll) { Copy-Item $source $dll -Force }
+} else {
+    if (-not $SkipTests) {
+        Invoke-Checked "dotnet" @("test", (Join-Path $root "tests\Sors.Apskaita5.Tests\Sors.Apskaita5.Tests.csproj"), "-c", $Configuration)
+    }
+
+    $buildArgs = @("build", (Join-Path $root "src\A5Plugin\A5Plugin.csproj"), "-c", $Configuration)
+    if ($Version) { $buildArgs += "-p:Version=$Version" }
+    Invoke-Checked "dotnet" $buildArgs
+
+    Copy-Item (Join-Path $root "src\A5Plugin\bin\$Configuration\net35\A5Plugin.dll") $dll -Force
+    Invoke-Sign $dll
+}
 Write-Host "Plugin: $dll ($((Get-Item $dll).VersionInfo.FileVersion))"
 
 if (-not $SkipInstaller) {
