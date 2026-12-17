@@ -114,9 +114,10 @@ File: 3 sales, numbers `SRS-00042`, `SRS-00043`, `2026/0007`, one buyer who is a
 
 1. Purchase line `vatclass` `PVM1` → booked with the **purchase** schema for PVM1 (not the sales
    schema). Same file as sale → the sales schema.
-2. With the bundled schema list (several schemas share external code `PVM1`), record whether the
-   import stops with "… turi išorinį kodą … Suteikite PVM schemoms unikalius išorinius kodus".
-   Give the schemas unique external codes and import again → correct schemas.
+2. With the bundled schema list (external codes are empty) the import stops with "… neturi
+   išorinio kodo … Įrašykite šiai schemai unikalų išorinį kodą". Give the schemas unique external
+   codes, choose "Pardavimas, PVM 21%" / "Pirkimas, PVM 21%" in the dialog and import again →
+   those schemas, not the debit or credit note ones.
 3. Line without `vatclass` and no service → dialog default schema.
 4. Company that does not use VAT schemas → import succeeds with empty schemas.
 5. Reverse-charge purchase from an EU supplier (vat 0, vatpercent 21) → booked at 0 % (record the

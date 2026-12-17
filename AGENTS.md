@@ -7,11 +7,11 @@ XML that the sors SaaS exports (contract: `docs/FORMAT.md`) and adds two adapter
 
 ## Status (2026-12-17)
 
-- Code complete and unit-tested on macOS (84 tests). **Never run inside Apskaita5 yet.**
-- Next step: the Windows acceptance test, `docs/WINDOWS-TEST-PLAN.md`. Record results there or in
-  a new `docs/WINDOWS-TEST-RESULTS.md`, fix what fails (with a regression test), commit.
+- Code complete, tested on Windows with Apskaita5 (89 unit tests). Results, fixes and open points:
+  `docs/WINDOWS-TEST-RESULTS.md`.
+- Still to test: setup wizard pages, upgrade while Apskaita5 runs, printing, signed binaries.
 - A client test package (0.9.0, unsigned, manual install: `A5Plugin.dll` +
-  Lithuanian `DIEGIMAS.txt`) was handed out for a client test.
+  Lithuanian `DIEGIMAS.txt`) was handed out for a client test. It predates the VAT schema fixes.
 - Not pushed to GitHub (`origin` = `uabcodus/sors-apskaita5-plugin`). **Never push without the
   user asking.**
 - Signing: no certificate yet. The user is applying for **Azure Trusted Signing**. The SignPath
@@ -24,7 +24,7 @@ XML that the sors SaaS exports (contract: `docs/FORMAT.md`) and adds two adapter
 The exporter lives in the sors monorepo (`apps/api/src/features/integrations/apskaita5/`). The
 sales support and the new `docs/FORMAT.md` fields are on branch `feat/apskaita5-sales` (commits
 `feat: export Apskaita5 sales through the sors plugin`, `docs(web): match the Apskaita5 guide to the
-sors plugin`). That branch is local on the user's Mac and **not deployed yet**, so production sors
+sors plugin`). That branch is on origin and **not deployed yet**, so production sors
 only exports purchases (an older format the plugin also reads). A connection exports sales only
 when its new setting `importAdapter` is `sors` (default `ivesk`). The user-facing guide is the sors
 docs page `apps/web/content/docs/lt-LT/integrations/apskaita5.md`; keep its dialog names and error
@@ -65,9 +65,10 @@ matter when debugging host behaviour:
 - One file holds both directions; each adapter skips the other direction's documents and fails
   clearly when the company code matches nothing.
 - Invoice header sums are not validated: Apskaita5 recomputes them from the lines.
-- VAT schema: matched by tax code + direction. Apskaita5 resolves a line's schema by external code,
-  first match, and its bundled schemas share `PVM1`, so the plugin refuses ambiguous external codes
-  instead of booking a wrong-direction schema. Users must make external codes unique.
+- VAT schema: matched by tax code + direction, then the service's or dialog's schema decides between
+  several. Apskaita5 resolves a line's schema by external code, first match, and its bundled schemas
+  have empty external codes, so the plugin refuses empty and ambiguous external codes instead of
+  booking a wrong schema. Users must give the schemas unique external codes.
 - Lines: real quantity, unit price, unit and name when Apskaita5's 4-decimal rounding reproduces
   the sum, else 1 × subtotal. Rounding emulates Apskaita5's `CRound`.
 - Sales numbers are split into serial (≤10 chars) + number; numbers must end in digits.

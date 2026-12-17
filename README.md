@@ -53,9 +53,11 @@ problems:
   zero subtotal are skipped (Apskaita5 cannot store them). A line's `total` must equal its
   `subtotal` + `vat`. The invoice-level `subtotal`/`vat`/`total` are not checked: Apskaita5
   recomputes the invoice sums from the lines. Negative lines (credit notes) keep a positive quantity and a negative price.
-- **VAT schema**: `vatclass` is matched to the schema's tax code; Apskaita5 then books the
-  *first* schema with that schema's external code, so if two schemas share an external code
-  across directions the import stops and asks for unique external codes. A line without
+- **VAT schema**: `vatclass` is matched to the schema's tax code and direction. When several fit,
+  the service's schema, then the dialog's default schema, is used if it is one of them and its
+  rate matches; otherwise the best match. Apskaita5 books the *first* schema with the chosen
+  schema's external code, so that code must be filled in and unique, else the import stops and
+  says so (Apskaita5's bundled schemas come with empty external codes). A line without
   `vatclass` uses the service's schema, else the dialog's default schema. When the company does
   not use VAT schemas, unresolved schemas are left empty.
 - **Currency**: `currencyrate` (foreign units per 1 base unit, the ECB convention) is converted to
