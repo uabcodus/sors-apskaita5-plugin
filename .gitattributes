@@ -1,0 +1,6 @@
+* text=auto
+*.dll binary
+*.ps1 text eol=crlf
+*.iss text eol=crlf
+*.sh text eol=lf
+tests/**/Fixtures/*.xml -text
