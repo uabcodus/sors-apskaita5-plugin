@@ -1,0 +1,150 @@
+# sors invoice import for Apskaita5
+
+An invoice-import plugin for [Apskaita5](https://github.com/ApskaitaApp/Apskaita5), the open-source
+Lithuanian accounting program. It reads the invoice XML that sors exports
+([docs/FORMAT.md](docs/FORMAT.md)) and adds two adapters to Apskaita5's
+*Importuoti sąskaitas faktūras* dialog:
+
+| Adapter (as shown in the dialog) | "Išrašytos Sąskaitos" | System ID | Imports |
+|---|---|---|---|
+| `sors - gautos sąskaitos` | off | `ivsk` | purchase invoices: `buyercode` = your company code |
+| `sors - išrašytos sąskaitos` | on | `sors` | sales invoices: `sellercode` = your company code |
+
+Both read FORMAT.md version 1 and the older ivesk.lt files (no `version` attribute).
+Documents of the other direction in the same file are skipped silently, so one export
+holding purchases and sales is imported once per adapter.
+
+## Relation to ivesk.lt
+
+Apskaita5 ships an ivesk.lt plugin (`InvoiceAdapters\ivesk_lt\A5Plugin.dll`) for purchases.
+This plugin is a rewrite of it that keeps ivesk.lt's system ID `ivsk` for purchases:
+Apskaita5 finds an existing invoice by system ID + document `id`, so invoices imported
+earlier through ivesk.lt are **updated, not duplicated**. It also fixes the ivesk.lt adapter's
+problems:
+
+- VAT of account-code lines went to the *default cost account* (it was passed where the
+  VAT account belonged); it now goes to the dialog's VAT account or the service's VAT account.
+- The VAT schema was the first one with the line's tax code, whatever its direction - often the
+  sales schema on a purchase. Schemas are now picked by tax code and direction (purchases /
+  sales / both), preferring active, direction-specific schemas whose rate matches.
+- Line name, quantity, unit price and unit are used (ivesk.lt booked every line as 1 × subtotal);
+  when Apskaita5's 4-decimal rounding of quantity and unit price cannot reproduce the line sum
+  the line falls back to 1 × subtotal.
+- All errors in a file are reported together, each naming the invoice (date, number,
+  counterparty); one bad invoice no longer hides the next.
+- The file is checked against the company code, and an unknown major format version is refused.
+- Sales are supported: the printed number is split into Apskaita5's serial and number.
+
+## How the file maps to Apskaita5
+
+- **System ID + `id`** → the invoice's external ID. Re-importing a file updates the invoices
+  (Apskaita5 replaces all their lines). Avoid changing the system ID in the dialog.
+- **Counterparty**: purchase → seller (marked supplier), sale → buyer (marked client); unknown
+  codes become new persons. A counterparty without a code gets a local code `SORS` + its sors id
+  (max 20 characters) marked as not real, so i.SAF reports "ND".
+- **Sales numbers**: `docnum` is split at its trailing digits: `SRS-00042` → serial `SRS-`,
+  number 42, 5 digits; `SRS20261201-7` (Apskaita5's date numbering) → serial `SRS`, number 7,
+  date option; pure digits keep the shortest serial without a leading zero in the number
+  (`1023` → `10` + 23). Whitespace before the digits is dropped (`AB 12` is stored as `AB12`)
+  because Apskaita5 trims the serial. The serial must be 1-10 characters and the number
+  1-2147483647; anything else is reported. Apskaita5 checks serial+number uniqueness when it saves.
+- **Lines**: `code` is an Apskaita5 service code (that service's accounts and schema for the
+  direction) or a chart-of-accounts account; empty → the dialog's default account. Lines with
+  zero subtotal are skipped (Apskaita5 cannot store them). Line totals and the invoice totals
+  must match exactly. Negative lines (credit notes) keep a positive quantity and a negative price.
+- **VAT schema**: `vatclass` is matched to the schema's tax code; Apskaita5 then books the
+  *first* schema with that schema's external code, so if two schemas share an external code
+  across directions the import stops and asks for unique external codes. A line without
+  `vatclass` uses the service's schema, else the dialog's default schema. When the company does
+  not use VAT schemas, unresolved schemas are left empty.
+- **Currency**: `currencyrate` (foreign units per 1 base unit, the ECB convention) is converted to
+  Apskaita5's base units per 1 foreign unit (`round(1 / rate, 6)`). Apskaita5's dialog then
+  replaces the rate with the Bank of Lithuania rate for the invoice date anyway, so the file's
+  rate only matters if that download is unavailable. Missing `currency` = base currency (EUR).
+- **Internal comment**: due date, order number, "Neteikiama ISAF." and "PVM įtrauktas į bendrą
+  sumą." notes like ivesk.lt; the file URL is dropped when it does not fit in 255 characters.
+
+## Repository layout
+
+```
+src/Sors.Apskaita5.Core/   import logic: parsing, mapping, validation (no ApskaitaObjects dependency)
+src/A5Plugin/              the two IInvoiceAdapter classes; compiles Core's sources into A5Plugin.dll (net35)
+tests/Sors.Apskaita5.Tests xUnit tests (run on the current .NET against InvoiceInfo.dll)
+lib/apskaita5/             reference assemblies from the Apskaita5 release (Ms-PL), see its README
+installer/                 Inno Setup script
+docs/FORMAT.md             the file-format contract
+docs/WINDOWS-TEST-PLAN.md  manual acceptance test in Apskaita5
+```
+
+## Build and test
+
+Requires the .NET SDK (8 or later; net35 reference assemblies come from NuGet).
+
+macOS / Linux:
+
+```sh
+./build.sh            # tests + Debug build → artifacts/A5Plugin.dll
+./build.sh 1.0.1      # tests + Release build with version 1.0.1
+dotnet test           # tests only
+```
+
+Windows (also needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the installer):
+
+```powershell
+.\build.ps1 -Version 1.0.1          # tests, build, installer → artifacts\
+.\build.ps1 -Version 1.0.1 -SkipInstaller
+```
+
+The version (`-Version` / `-p:Version=`) becomes the assembly, file and installer version.
+
+## Signing (optional - no certificate yet)
+
+Builds are **unsigned** unless a certificate is passed; `build.ps1` prints a warning then.
+Unsigned setups work but SmartScreen warns on first run. When a certificate is available,
+`build.ps1` signs `A5Plugin.dll`, the setup and its uninstaller with `signtool` (Windows SDK):
+
+```powershell
+$env:SIGN_PFX_PASSWORD = "..."; .\build.ps1 -Version 1.0.1 -CertificatePath C:\keys\sors.pfx
+.\build.ps1 -Version 1.0.1 -CertificateThumbprint <sha1 of a cert in the store or on a token>
+.\build.ps1 -Version 1.0.1 -TrustedSigningDlib <path>\Azure.CodeSigning.Dlib.dll -TrustedSigningMetadata metadata.json
+```
+
+`-TimestampUrl` overrides the timestamp server; `-SignToolPath` / `-IsccPath` override tool lookup.
+Never commit a `.pfx` (`.gitignore` excludes them).
+
+Candidate certificate sources:
+
+- **SignPath Foundation** - free code signing for open-source projects. Requires the repository
+  to be public under an OSI licence and the release to be built by CI (e.g. GitHub Actions)
+  so SignPath can verify the binary came from the source; signing then happens in SignPath's
+  service rather than through `build.ps1`'s certificate options.
+- **Azure Trusted Signing** (Artifact Signing) - paid monthly subscription, Microsoft-managed
+  certificate after identity validation of the organisation; works from any build machine with
+  `-TrustedSigningDlib` / `-TrustedSigningMetadata` and an Azure login.
+
+## Install and uninstall
+
+Run `sors-apskaita5-plugin-<version>.exe` as administrator. It finds Apskaita5 through
+Apskaita5's own uninstall entry (`Apskaita5MD_is1`, falling back to `C:\Program Files (x86)\Apskaita5`),
+lets you change the folder, and installs `InvoiceAdapters\sors\A5Plugin.dll`. Restart Apskaita5
+afterwards. Uninstall from *Programs and Features* ("sors sąskaitų importas Apskaita5 programai");
+it removes only `InvoiceAdapters\sors`.
+
+Manual install: copy `A5Plugin.dll` to `<Apskaita5>\InvoiceAdapters\sors\` (the folder name
+must not be `ivesk_lt`, which the ivesk.lt plugin uses). If Windows marks the downloaded DLL as
+blocked, unblock it in its file properties.
+
+## Known Apskaita5 issue: duplicate counterparties
+
+When one file holds two or more invoices for the **same new** counterparty code, Apskaita5 2021
+creates that person once per invoice (its import never records the codes it already created).
+All invoices link to the first copy; the extra copies are empty duplicates that block editing
+(Apskaita5 reports the code is not unique) until deleted. Sors exports that give many B2C buyers
+one shared code hit this on the first import. Work-arounds: create the counterparty in Apskaita5
+before importing, or import once and delete the empty duplicates. The fix belongs in Apskaita5
+(`InvoiceMadeImportCommand`/`InvoiceReceivedImportCommand`: add each new code to `newPersonCodes`).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Parts derived from the Apskaita5 ivesk.lt plugin are under the
+Microsoft Public License; the reference assemblies in `lib/apskaita5` are Apskaita5's (Ms-PL).
