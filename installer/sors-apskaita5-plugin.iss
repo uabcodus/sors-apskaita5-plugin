@@ -7,7 +7,9 @@
 #ifndef SourceDll
   #error Pass /DSourceDll=<path to A5Plugin.dll>
 #endif
-#define AppVersion GetVersionNumbersString(SourceDll)
+#define FileVersion GetVersionNumbersString(SourceDll)
+; The file version is the release version plus ".0" (Directory.Build.props).
+#define AppVersion Copy(FileVersion, 1, RPos(".", FileVersion) - 1)
 #define PluginSubDir "InvoiceAdapters\sors"
 
 [Setup]
@@ -16,7 +18,7 @@ AppName=sors sąskaitų importas Apskaita5 programai
 AppVersion={#AppVersion}
 AppVerName=sors sąskaitų importas Apskaita5 programai {#AppVersion}
 AppPublisher=sors
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#FileVersion}
 VersionInfoDescription=sors invoice import plugin for Apskaita5
 ; {app} is the Apskaita5 directory; the plugin only ever writes below {app}\{#PluginSubDir}.
 DefaultDirName={code:ApskaitaDir}
@@ -33,7 +35,7 @@ PrivilegesRequired=admin
 ; HKLM resolves to the same WOW6432Node uninstall key Apskaita5 wrote.
 CloseApplications=yes
 RestartApplications=no
-MinVersion=6.0
+MinVersion=6.1sp1
 OutputDir=..\artifacts
 OutputBaseFilename=sors-apskaita5-plugin-{#AppVersion}
 Compression=lzma2
