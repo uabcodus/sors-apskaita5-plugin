@@ -62,6 +62,7 @@ namespace Sors.Apskaita5.Import
         public const string LineVatWithZeroRate = "PVM suma {0}, bet PVM tarifas 0 %.";
         public const string LineVatOutOfRange = "PVM suma {0} skiriasi nuo {1} % nuo {2} ({3}) daugiau nei 10,00 – Apskaita5 tokios eilutės neišsaugos.";
         public const string SchemaNotFound = "nerasta {1} tinkanti PVM deklaravimo schema su mokesčio kodu „{0}“.";
+        public const string SchemaNoExternalCode = "PVM deklaravimo schema „{0}“ (mokesčio kodas „{1}“) neturi išorinio kodo, todėl Apskaita5 negali jos priskirti importuojamai eilutei. Įrašykite šiai schemai unikalų išorinį kodą.";
         public const string SchemaHostPicksOther = "PVM deklaravimo schema „{0}“ (mokesčio kodas „{1}“) turi išorinį kodą „{2}“, bet tą patį išorinį kodą turi ir ankstesnė schema „{3}“, skirta {4}; Apskaita5 importuodama paimtų ją. Suteikite PVM schemoms unikalius išorinius kodus.";
         public const string SchemaDefaultMissing = "PVM klasifikatorius (vatclass) nenurodytas, o numatytoji PVM schema nepasirinkta.";
         public const string SchemaDefaultNoExternalCode = "PVM klasifikatorius (vatclass) nenurodytas, o numatytoji PVM schema „{0}“ neturi išorinio kodo, todėl jos negalima priskirti importuojamai eilutei.";

@@ -75,4 +75,77 @@ public class VatSchemaTests
         Assert.Contains("numatytoji PVM schema „Be kodo“ neturi išorinio kodo",
             ImportFails(Doc.File(Doc.Purchase().LineSet("vatclass", null)), InvoiceDirection.Purchase, options).Message);
     }
+
+    /// <summary>The PVM1 schemas of Apskaita5's PVM_deklaravimo_schemos.xml, in the host's list order (by name).</summary>
+    private static ImportLookups BundledPvm1(Func<int, string> externalCode)
+    {
+        var lookups = new ImportLookups();
+        lookups.AddAccount(6000);
+        lookups.AddAccount(5000);
+        void Add(int id, string name, SchemaTradedType type) => lookups.VatSchemas.Add(new VatSchemaRecord
+        { Id = id, Name = name, TaxCode = "PVM1", ExternalCode = externalCode(id), TradedType = type, VatRate = 21 });
+        Add(101, "Debetinė sąskaita", SchemaTradedType.Sales);
+        Add(102, "EKA PVM sąskaita faktūra, PVM 21%", SchemaTradedType.All);
+        Add(103, "Kreditinė sąskaita", SchemaTradedType.Purchases);
+        Add(104, "Pardavimas (EKA), PVM 21%", SchemaTradedType.Purchases);
+        Add(105, "Pardavimas, PVM 21%", SchemaTradedType.Sales);
+        Add(106, "Pirkimas, PVM 21%", SchemaTradedType.Purchases);
+        return lookups;
+    }
+
+    private static ImportOptions WithDefault(InvoiceDirection direction, ImportLookups lookups, int schemaId)
+    {
+        var options = Options(direction);
+        options.DefaultVatSchema = lookups.VatSchemas.Single(s => s.Id == schemaId);
+        return options;
+    }
+
+    [Theory]
+    [InlineData(InvoiceDirection.Purchase, 106)]
+    [InlineData(InvoiceDirection.Sale, 105)]
+    public void The_dialog_schema_decides_between_schemas_with_the_same_tax_code_and_direction(InvoiceDirection direction, int schemaId)
+    {
+        var lookups = BundledPvm1(id => "X" + id);
+
+        Assert.Equal("X" + schemaId, SchemaOf(direction, lookups, "PVM1", WithDefault(direction, lookups, schemaId)));
+    }
+
+    [Fact]
+    public void The_service_schema_decides_before_the_dialog_schema()
+    {
+        var lookups = BundledPvm1(id => "X" + id);
+        lookups.Services.Add(new ServiceRecord { Code = "HOST", NameShort = "Hostingas", AccountPurchase = 6000, SchemaPurchase = lookups.VatSchemas.Single(s => s.Id == 104) });
+        var doc = Doc.Purchase().LineSet("code", "HOST");
+
+        Assert.Equal("X104", Load(Doc.File(doc), InvoiceDirection.Purchase, WithDefault(InvoiceDirection.Purchase, lookups, 106), lookups)
+            .Single().InvoiceItems.Single().VatDDeclarationSchemaID);
+    }
+
+    [Fact]
+    public void Refuses_a_schema_that_shares_its_external_code_with_an_earlier_one_of_the_same_direction()
+    {
+        var lookups = BundledPvm1(_ => "PVM1");
+        var options = WithDefault(InvoiceDirection.Sale, lookups, 105);
+
+        Assert.Contains("schema „Pardavimas, PVM 21%“ (mokesčio kodas „PVM1“) turi išorinį kodą „PVM1“, bet tą patį išorinį kodą turi ir ankstesnė schema „Debetinė sąskaita“",
+            ImportFails(Doc.File(Doc.Sale()), InvoiceDirection.Sale, options, lookups).Message);
+        Assert.Contains("numatytosios PVM schemos „Pardavimas, PVM 21%“ išorinį kodą „PVM1“ turi ir ankstesnė schema „Debetinė sąskaita“",
+            ImportFails(Doc.File(Doc.Sale().LineSet("vatclass", null)), InvoiceDirection.Sale, options, lookups).Message);
+    }
+
+    [Fact]
+    public void Names_the_schema_that_only_lacks_an_external_code()
+    {
+        // Apskaita5 imports its bundled schema list with tax codes but empty external codes.
+        var lookups = BundledPvm1(_ => "");
+
+        var options = WithDefault(InvoiceDirection.Purchase, lookups, 106);
+
+        Assert.Contains("schema „Pirkimas, PVM 21%“ (mokesčio kodas „PVM1“) neturi išorinio kodo",
+            ImportFails(Doc.File(Doc.Purchase()), InvoiceDirection.Purchase, options, lookups).Message);
+
+        lookups.VatSchemas.Single(s => s.Id == 103).ExternalCode = "KREDIT";
+        Assert.Contains("schema „Pirkimas, PVM 21%“ (mokesčio kodas „PVM1“) neturi išorinio kodo",
+            ImportFails(Doc.File(Doc.Purchase()), InvoiceDirection.Purchase, options, lookups).Message);
+    }
 }
