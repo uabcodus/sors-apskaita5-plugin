@@ -1,0 +1,38 @@
+MIT License
+
+Copyright (c) 2026 sors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---------------------------------------------------------------------------
+
+Ms-PL portions
+
+Parts of this plugin are derived from the ivesk.lt invoice adapter that ships
+with Apskaita5 (Documentation/InvoiceAdapter.cs in the Apskaita5 sources,
+© Marius Dagys, licensed under the Microsoft Public License). Those parts are:
+
+  - src/Sors.Apskaita5.Core/IveskCompat/InternalComments.cs
+  - the XML element names and their meaning, as read by
+    src/Sors.Apskaita5.Core/Parsing/SorsXmlReader.cs
+
+These files are distributed under the Microsoft Public License (Ms-PL), a copy
+of which is in lib/apskaita5/LICENSE-Ms-PL.md, and carry a notice saying so.
+The compiled A5Plugin.dll is distributed under terms that comply with the
+Ms-PL. The Apskaita5 reference assemblies in lib/apskaita5/ are Ms-PL binaries.
