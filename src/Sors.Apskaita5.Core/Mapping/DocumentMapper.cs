@@ -72,12 +72,14 @@ namespace Sors.Apskaita5.Import.Mapping
 
             var items = new List<InvoiceItemInfo>();
             decimal subtotal = 0m, vat = 0m;
+            bool lineFailed = false;
             for (int i = 0; i < document.Lines.Count; i++)
             {
                 var lineErrors = new List<string>();
                 MappedLine? line = _lines.Map(document.Lines[i], separateVat, lineErrors);
                 foreach (string error in lineErrors)
                     errors.Add(Messages.F(Messages.LineContext, i + 1, error));
+                if (lineErrors.Count > 0) lineFailed = true;
                 if (line == null) continue;
                 items.Add(line.Item);
                 subtotal += line.Subtotal;
@@ -85,7 +87,7 @@ namespace Sors.Apskaita5.Import.Mapping
             }
             if (items.Count == 0 && errors.Count == errorsBefore) errors.Add(Messages.NoLines);
 
-            CheckHeader(document, subtotal, vat, errors);
+            if (!lineFailed) CheckHeader(document, subtotal, vat, errors);
 
             if (errors.Count > errorsBefore) return null;
 
