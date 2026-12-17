@@ -71,23 +71,16 @@ namespace Sors.Apskaita5.Import.Mapping
             ClientInfo? payer = PartyMapper.Map(document, direction, currency, errors);
 
             var items = new List<InvoiceItemInfo>();
-            decimal subtotal = 0m, vat = 0m;
-            bool lineFailed = false;
             for (int i = 0; i < document.Lines.Count; i++)
             {
                 var lineErrors = new List<string>();
-                MappedLine? line = _lines.Map(document.Lines[i], separateVat, lineErrors);
+                InvoiceItemInfo? line = _lines.Map(document.Lines[i], separateVat, lineErrors);
                 foreach (string error in lineErrors)
                     errors.Add(Messages.F(Messages.LineContext, i + 1, error));
-                if (lineErrors.Count > 0) lineFailed = true;
                 if (line == null) continue;
-                items.Add(line.Item);
-                subtotal += line.Subtotal;
-                vat += line.Vat;
+                items.Add(line);
             }
             if (items.Count == 0 && errors.Count == errorsBefore) errors.Add(Messages.NoLines);
-
-            if (!lineFailed) CheckHeader(document, subtotal, vat, errors);
 
             if (errors.Count > errorsBefore) return null;
 
@@ -160,22 +153,6 @@ namespace Sors.Apskaita5.Import.Mapping
                 if (c < 'A' || c > 'Z') return false;
             }
             return true;
-        }
-
-        private static void CheckHeader(RawDocument document, decimal subtotal, decimal vat, IList<string> errors)
-        {
-            var ignored = new List<string>();
-            decimal? headerSubtotal = document.Money("subtotal", false, ignored);
-            decimal? headerVat = document.Money("vat", false, ignored);
-            decimal? headerTotal = document.Money("total", false, ignored);
-            if (headerSubtotal.HasValue && headerSubtotal.Value != subtotal)
-                errors.Add(Messages.F(Messages.HeaderMismatch, Messages.WordSubtotal, Messages.Amount(subtotal), Messages.Amount(headerSubtotal.Value)));
-            if (headerVat.HasValue && headerVat.Value != vat)
-                errors.Add(Messages.F(Messages.HeaderMismatch, Messages.WordVat, Messages.Amount(vat), Messages.Amount(headerVat.Value)));
-            if (headerTotal.HasValue && headerSubtotal.HasValue && headerVat.HasValue
-                && headerTotal.Value != headerSubtotal.Value + headerVat.Value)
-                errors.Add(Messages.F(Messages.HeaderTotalMismatch, Messages.Amount(headerTotal.Value),
-                    Messages.Amount(headerSubtotal.Value), Messages.Amount(headerVat.Value)));
         }
 
         /// <summary>Fills the base-currency fields the way F_ImportInvoices would, for hosts that do not.</summary>

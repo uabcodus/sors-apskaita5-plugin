@@ -6,20 +6,6 @@ using Sors.Apskaita5.Import.Parsing;
 
 namespace Sors.Apskaita5.Import.Mapping
 {
-    internal sealed class MappedLine
-    {
-        public MappedLine(InvoiceItemInfo item, decimal subtotal, decimal vat)
-        {
-            Item = item;
-            Subtotal = subtotal;
-            Vat = vat;
-        }
-
-        public InvoiceItemInfo Item { get; private set; }
-        public decimal Subtotal { get; private set; }
-        public decimal Vat { get; private set; }
-    }
-
     internal sealed class LineMapper
     {
         /// <summary>sfg.Vnt (purchase lines) is CHAR(10), sfd.Vnt (sales lines) CHAR(50).</summary>
@@ -44,7 +30,7 @@ namespace Sors.Apskaita5.Import.Mapping
         /// Returns null when the line has errors (added to <paramref name="errors"/>) or is an
         /// all-zero line, which Apskaita5 cannot store and which changes no sum.
         /// </summary>
-        public MappedLine? Map(RawElement line, bool separateVat, IList<string> errors)
+        public InvoiceItemInfo? Map(RawElement line, bool separateVat, IList<string> errors)
         {
             int errorsBefore = errors.Count;
             decimal? subtotalValue = line.Money("subtotal", true, errors);
@@ -124,7 +110,7 @@ namespace Sors.Apskaita5.Import.Mapping
                 VatDDeclarationSchemaID = schemaCode ?? string.Empty,
                 ServiceCode = service == null ? string.Empty : service.Code.Trim()
             };
-            return new MappedLine(item, subtotal, vat);
+            return item;
         }
 
         private static double VatRate(decimal subtotal, decimal vat, decimal vatPercent, bool separateVat, IList<string> errors)

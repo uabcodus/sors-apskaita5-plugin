@@ -42,10 +42,6 @@ namespace Sors.Apskaita5.Import
         public const string InvalidCurrency = "netinkamas valiutos kodas „{0}“.";
         public const string InvalidRate = "netinkamas valiutos kursas „{0}“ (turi būti teigiamas skaičius).";
         public const string NoLines = "sąskaitoje nėra nė vienos eilutės su nenuline suma.";
-        public const string HeaderMismatch = "eilučių {0} suma {1} nesutampa su sąskaitos {0} {2}.";
-        public const string HeaderTotalMismatch = "sąskaitos suma su PVM {0} nelygi sumai be PVM {1} ir PVM {2} sumai.";
-        public const string WordSubtotal = "sumų be PVM";
-        public const string WordVat = "PVM sumų";
 
         public const string PartySupplier = "tiekėjo";
         public const string PartyBuyer = "pirkėjo";

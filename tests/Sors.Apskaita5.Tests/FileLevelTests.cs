@@ -88,7 +88,7 @@ public class FileLevelTests
             Doc.Purchase("p-1", "AB-1").LineSet("code", "9999"),
             Doc.Purchase("p-2", "AB-2").Set("date", "2026-13-01"),
             Doc.Purchase("", "AB-3"),
-            Doc.Purchase("p-4", "AB-4").Set("subtotal", "101.00"),
+            Doc.Purchase("p-4", "AB-4").LineSet("total", "120.00"),
             Doc.Purchase("p-5", "AB-5"));
 
         var ex = ImportFails(xml, InvoiceDirection.Purchase);
@@ -98,10 +98,23 @@ public class FileLevelTests
             "Sąskaita 2026-12-01 Nr. AB-1, Tiekėjas UAB (123456789): 1-a eilutė: kodas „9999“ nėra nei Apskaita5 paslaugos kodas, nei sąskaitų plano sąskaita.",
             "Sąskaita 2026-13-01 Nr. AB-2, Tiekėjas UAB (123456789): netinkama <date> reikšmė „2026-13-01“.",
             "Sąskaita 2026-12-01 Nr. AB-3, Tiekėjas UAB (123456789): nenurodyta privaloma reikšmė <id>.",
-            "Sąskaita 2026-12-01 Nr. AB-4, Tiekėjas UAB (123456789): eilučių sumų be PVM suma 100.00 nesutampa su sąskaitos sumų be PVM 101.00.",
-            "Sąskaita 2026-12-01 Nr. AB-4, Tiekėjas UAB (123456789): sąskaitos suma su PVM 121.00 nelygi sumai be PVM 101.00 ir PVM 21.00 sumai.",
+            "Sąskaita 2026-12-01 Nr. AB-4, Tiekėjas UAB (123456789): 1-a eilutė: suma su PVM 120.00 nelygi sumai be PVM 100.00 ir PVM 21.00 sumai.",
         }, ex.Errors);
-        Assert.StartsWith("Importuojamame faile rasta klaidų (5), todėl nė viena sąskaita neimportuota:\r\n- Sąskaita 2026-12-01 Nr. AB-1", ex.Message);
+        Assert.StartsWith("Importuojamame faile rasta klaidų (4), todėl nė viena sąskaita neimportuota:\r\n- Sąskaita 2026-12-01 Nr. AB-1", ex.Message);
+    }
+
+    [Fact]
+    public void Header_totals_that_differ_from_the_lines_by_cents_do_not_block_the_import()
+    {
+        // sors writes the header from the printed totals and the lines from line sums; Apskaita5
+        // recomputes the invoice sums from the lines, so the header is informational only.
+        var doc = Doc.Purchase().Set("subtotal", "100.01").Set("vat", "20.99").Set("total", "121.01");
+
+        var invoice = Load(Doc.File(doc), InvoiceDirection.Purchase).Single();
+
+        Assert.Equal(100.0, invoice.Sum);
+        Assert.Equal(21.0, invoice.SumVat);
+        Assert.Equal(121.0, invoice.SumTotal);
     }
 
     [Fact]

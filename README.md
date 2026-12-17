@@ -50,8 +50,9 @@ problems:
   1-2147483647; anything else is reported. Apskaita5 checks serial+number uniqueness when it saves.
 - **Lines**: `code` is an Apskaita5 service code (that service's accounts and schema for the
   direction) or a chart-of-accounts account; empty → the dialog's default account. Lines with
-  zero subtotal are skipped (Apskaita5 cannot store them). Line totals and the invoice totals
-  must match exactly. Negative lines (credit notes) keep a positive quantity and a negative price.
+  zero subtotal are skipped (Apskaita5 cannot store them). A line's `total` must equal its
+  `subtotal` + `vat`. The invoice-level `subtotal`/`vat`/`total` are not checked: Apskaita5
+  recomputes the invoice sums from the lines. Negative lines (credit notes) keep a positive quantity and a negative price.
 - **VAT schema**: `vatclass` is matched to the schema's tax code; Apskaita5 then books the
   *first* schema with that schema's external code, so if two schemas share an external code
   across directions the import stops and asks for unique external codes. A line without
@@ -83,7 +84,7 @@ Requires the .NET SDK (8 or later; net35 reference assemblies come from NuGet).
 macOS / Linux:
 
 ```sh
-./build.sh            # tests + Debug build → artifacts/A5Plugin.dll
+./build.sh            # tests + Release build → artifacts/A5Plugin.dll
 ./build.sh 1.0.1      # tests + Release build with version 1.0.1
 dotnet test           # tests only
 ```
