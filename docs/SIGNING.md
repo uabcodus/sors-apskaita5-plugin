@@ -3,6 +3,9 @@
 One-time setup to get release builds signed for free. The workflow and artifact configurations
 are already in this repository; what is left happens on github.com and signpath.io.
 
+Until the `SIGNPATH_ORGANIZATION_ID` variable of step 4 exists, the workflow skips signing and
+publishes unsigned files.
+
 ## 1. Before applying
 
 - The repository is public on GitHub (`uabcodus/sors-apskaita5-plugin`) with the MIT `LICENSE`.
@@ -53,10 +56,9 @@ Settings → Secrets and variables → Actions:
    workflow artifacts. This proves the whole chain works.
 2. **Release:** `git tag v1.0.0 && git push origin v1.0.0`. The workflow signs the DLL, builds
    the installer around it and signs that too. Each of the two signing requests waits for an
-   approver in SignPath, so approve both. The workflow then verifies the signatures and drafts a
-   GitHub release with `sors-apskaita5-plugin-1.0.0.exe` and `A5Plugin.dll`. Review the draft,
-   publish it, and copy the installer to sors (`apps/web/public/downloads/sors-apskaita5-plugin-setup.exe`,
-   the path the sors docs link to).
+   approver in SignPath, so approve both. The workflow then verifies the signatures and publishes a
+   GitHub release with `sors-apskaita5-plugin-1.0.0.exe` and `A5Plugin.dll`. The sors docs link to
+   the latest release.
 
 ## Notes
 

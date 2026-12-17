@@ -14,8 +14,9 @@ explains the design.
 - Still to test: setup wizard pages, upgrade while Apskaita5 runs, printing, signed binaries.
 - A client test package (0.9.0, unsigned, manual install: `A5Plugin.dll` +
   Lithuanian `DIEGIMAS.txt`) was handed out for a client test. It predates the VAT schema fixes.
-- Not pushed to GitHub (`origin` = `uabcodus/sors-apskaita5-plugin`). **Never push without the
-  user asking.**
+- On GitHub: `uabcodus/sors-apskaita5-plugin`, public. **Never push without the user asking.**
+- Releases: a `vX.Y.Z` tag publishes the setup and the DLL on the releases page, unsigned until
+  signing is set up.
 - Signing: no certificate yet. The user is applying for **Azure Trusted Signing**. The SignPath
   setup (`.github/workflows/release.yml`, `.signpath/`, `docs/SIGNING.md`) was written first and
   may be replaced by a Trusted Signing step once the Azure account exists. `build.ps1` already

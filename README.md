@@ -103,15 +103,20 @@ The version (`-Version` / `-p:Version=`) becomes the assembly, file and installe
 
 ## Releases and signing
 
-Release builds are signed through **SignPath Foundation** (free code signing for open-source
-projects) by GitHub Actions; see [docs/SIGNING.md](docs/SIGNING.md) for the one-time setup.
+To release, push a tag `vX.Y.Z` or create a release with such a new tag on GitHub. GitHub Actions
+builds the setup and `A5Plugin.dll` and publishes both on the
+[releases page](https://github.com/uabcodus/sors-apskaita5-plugin/releases).
 
-- `.github/workflows/ci.yml` - every push and pull request: tests, build and an unsigned
+Releases are unsigned for now, so Windows SmartScreen warns when the setup is started. The workflow
+signs them through **SignPath Foundation** (free code signing for open-source projects) once that is
+set up; see [docs/SIGNING.md](docs/SIGNING.md).
+
+- `.github/workflows/ci.yml` - every push to `master` and pull request: tests, build and an unsigned
   installer as a workflow artifact.
-- `.github/workflows/release.yml` - a pushed `vX.Y.Z` tag builds the plugin, has SignPath sign
-  `A5Plugin.dll` (release-signing policy), builds the installer around the signed DLL, has SignPath
-  sign the installer and drafts a GitHub release with both files. A manual run of the workflow
-  does the same with the test-signing policy and keeps the files as workflow artifacts only.
+- `.github/workflows/release.yml` - a `vX.Y.Z` tag builds the plugin and the installer and publishes
+  them. With SignPath set up, it has SignPath sign `A5Plugin.dll` (release-signing policy), builds
+  the installer around the signed DLL and has that signed too. A manual run does the same with the
+  test-signing policy and keeps the files as workflow artifacts only.
 - `.signpath/artifact-configurations/` - the two SignPath artifact configurations (`plugin-dll`,
   `installer`) the workflow refers to, kept here for review; SignPath holds the live copies.
 

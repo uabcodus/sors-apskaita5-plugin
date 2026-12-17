@@ -1,8 +1,10 @@
 name: release
 
-# A pushed tag vX.Y.Z builds, signs with the SignPath release-signing policy and drafts a
-# GitHub release. A manual run signs with the test-signing policy and only keeps the files
-# as workflow artifacts.
+# A pushed tag vX.Y.Z, or a release created on GitHub with such a new tag, builds the setup and
+# the DLL and publishes both on the release. A manual run only keeps them as workflow artifacts.
+# Files are signed through SignPath once the repository has the SIGNPATH_* settings
+# (docs/SIGNING.md), tags with the release-signing policy and manual runs with test-signing;
+# until then they are unsigned.
 on:
   push:
     tags: ["v*"]
@@ -18,6 +20,7 @@ permissions:
   actions: read
 
 env:
+  SIGN: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
   SIGNING_POLICY: ${{ github.event_name == 'push' && 'release-signing' || 'test-signing' }}
 
 jobs:
@@ -50,6 +53,7 @@ jobs:
         run: ./build.ps1 -Version ${{ steps.version.outputs.value }} -SkipInstaller
 
       - name: Upload unsigned plugin
+        if: env.SIGN == 'true'
         id: unsigned-dll
         uses: actions/upload-artifact@v4
         with:
@@ -57,6 +61,7 @@ jobs:
           path: artifacts/A5Plugin.dll
 
       - name: Sign plugin (SignPath)
+        if: env.SIGN == 'true'
         uses: signpath/github-action-submit-signing-request@v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -69,11 +74,12 @@ jobs:
           output-artifact-directory: signed/plugin
 
       # the setup embeds the DLL, so it is built only after SignPath returns the signed DLL
-      - name: Package the signed plugin
+      - name: Package the plugin
         shell: pwsh
-        run: ./build.ps1 -PluginDll signed/plugin/A5Plugin.dll
+        run: ./build.ps1 -PluginDll ${{ env.SIGN == 'true' && 'signed/plugin' || 'artifacts' }}/A5Plugin.dll
 
       - name: Upload unsigned installer
+        if: env.SIGN == 'true'
         id: unsigned-setup
         uses: actions/upload-artifact@v4
         with:
@@ -81,6 +87,7 @@ jobs:
           path: artifacts/sors-apskaita5-plugin-*.exe
 
       - name: Sign installer (SignPath)
+        if: env.SIGN == 'true'
         uses: signpath/github-action-submit-signing-request@v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -92,28 +99,43 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: signed/installer
 
+      - name: Use the signed installer
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: Copy-Item signed/installer/*.exe artifacts -Force
+
       - name: Verify signatures
-        if: env.SIGNING_POLICY == 'release-signing'
+        if: env.SIGN == 'true' && env.SIGNING_POLICY == 'release-signing'
         shell: pwsh
         run: |
           $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
-          Get-ChildItem signed -Recurse -Include *.dll, *.exe | ForEach-Object {
+          Get-ChildItem artifacts -Recurse -Include *.dll, *.exe | ForEach-Object {
             & $signtool.FullName verify /pa $_.FullName
             if ($LASTEXITCODE -ne 0) { throw "Signature check failed: $($_.Name)" }
           }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: signed-${{ steps.version.outputs.value }}
+          name: sors-apskaita5-plugin-${{ steps.version.outputs.value }}
           path: |
-            signed/plugin/A5Plugin.dll
-            signed/installer/*.exe
+            artifacts/A5Plugin.dll
+            artifacts/*.exe
 
-      - name: Draft GitHub release
+      - name: Publish GitHub release
         if: github.event_name == 'push'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ github.ref_name }}" (Get-ChildItem signed/installer/*.exe).FullName signed/plugin/A5Plugin.dll `
-            --draft --generate-notes --title "sors Apskaita5 plugin ${{ steps.version.outputs.value }}"
+          $tag = "${{ github.ref_name }}"
+          $version = "${{ steps.version.outputs.value }}"
+          $files = "artifacts/sors-apskaita5-plugin-$version.exe", "artifacts/A5Plugin.dll"
+          # a release made on GitHub pushes the tag itself, so it exists already
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $files --clobber
+          } else {
+            $notes = if ($env:SIGN -eq "true") { "" } else { "The setup is not signed yet, so Windows SmartScreen warns when it is started." }
+            gh release create $tag $files --verify-tag --generate-notes --notes $notes --title "sors Apskaita5 plugin $version"
+          }
+          exit $LASTEXITCODE
