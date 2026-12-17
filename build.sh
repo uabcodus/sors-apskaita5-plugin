@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 # Builds the net35 plugin and runs the tests on macOS/Linux (no installer, no signing).
-#   ./build.sh            Debug build + tests
+#   ./build.sh            Release build + tests
 #   ./build.sh 1.0.1      Release build with that version + tests
 set -euo pipefail
 cd "$(dirname "$0")"
 
 version="${1:-}"
-configuration=Debug
+configuration=Release
 args=()
 if [[ -n "$version" ]]; then
-  configuration=Release
   args+=("-p:Version=$version")
 fi
 
