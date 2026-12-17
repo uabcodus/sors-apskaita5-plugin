@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Parsing, validation and mapping without ApskaitaObjects. Builds for net35 to prove it
+       fits the host's CLR 2 runtime, and for the SDK's TFM so the tests can run it.
+       A5Plugin.csproj compiles these same sources into the single plugin DLL. -->
+  <PropertyGroup>
+    <TargetFrameworks>net35;net11.0</TargetFrameworks>
+    <RootNamespace>Sors.Apskaita5</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="InvoiceInfo">
+      <HintPath>$(ApskaitaLibDir)InvoiceInfo.dll</HintPath>
+      <Private Condition="'$(TargetFramework)' == 'net35'">false</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net35'">
+    <InternalsVisibleTo Include="Sors.Apskaita5.Tests" />
+  </ItemGroup>
+</Project>

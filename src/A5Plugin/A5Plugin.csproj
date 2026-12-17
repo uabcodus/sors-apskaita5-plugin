@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net35</TargetFramework>
+    <AssemblyName>A5Plugin</AssemblyName>
+    <RootNamespace>Sors.Apskaita5.Plugin</RootNamespace>
+    <AssemblyTitle>sors invoice import for Apskaita5</AssemblyTitle>
+    <IsPackable>false</IsPackable>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <!-- ApskaitaObjects.dll is x86; an AnyCPU library loads into the x86 host process. -->
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(CoreSourceDir)**\*.cs" Exclude="$(CoreSourceDir)obj\**;$(CoreSourceDir)bin\**" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="ApskaitaObjects">
+      <HintPath>$(ApskaitaLibDir)ApskaitaObjects.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="InvoiceInfo">
+      <HintPath>$(ApskaitaLibDir)InvoiceInfo.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
