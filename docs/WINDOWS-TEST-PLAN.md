@@ -19,6 +19,9 @@ Use a **test company database**, never production books.
 1. Run the setup. The folder page proposes the Apskaita5 folder (normally
    `C:\Program Files (x86)\Apskaita5`). Choose a folder without `Apskaita5.exe` → a warning asks
    for confirmation; go back to the right folder.
+   When Apskaita5 is in neither its registered nor its default folder, a first page offers to
+   search C: (10 folders deep, at most a minute); the result is proposed on the folder page, or
+   the page says nothing was found.
 2. After install `InvoiceAdapters\sors\A5Plugin.dll` exists (file version 1.0.0.0), next to the
    untouched `InvoiceAdapters\ivesk_lt\A5Plugin.dll`.
 3. *Programs and Features* lists "sors sąskaitų importas Apskaita5 programai 1.0.0".
@@ -27,9 +30,9 @@ Use a **test company database**, never production books.
 ## 2. Plugin visible per direction
 
 1. Start Apskaita5, open *Importuoti sąskaitas faktūras*.
-2. "Išrašytos Sąskaitos" **off**: adapter list holds `sors - gautos sąskaitos` (plus the ivesk.lt
+2. "Išrašytos Sąskaitos" **off**: adapter list holds `sors.lt - gautų ir siunčiamų sąskaitų adapteris` (plus the ivesk.lt
    adapter); selecting it sets the system ID to `ivsk`.
-3. "Išrašytos Sąskaitos" **on**: `sors - išrašytos sąskaitos` is listed; system ID becomes `sors`.
+3. "Išrašytos Sąskaitos" **on**: the adapter of the same name is listed; system ID becomes `sors`.
 4. File dialog filters `.xml`. No error on opening the dialog (a `TypeLoadException` /
    `MissingMethodException` here means the host's ApskaitaObjects differs from the reference build).
 
@@ -51,7 +54,7 @@ line with `name`/`quantity`/`unitprice`/`unit`.
 
 File: 3 sales, numbers `SRS-00042`, `SRS-00043`, `2026/0007`, one buyer who is a natural person.
 
-1. Tick "Išrašytos Sąskaitos", choose `sors - išrašytos sąskaitos`, import, save.
+1. Tick "Išrašytos Sąskaitos", choose the sors.lt adapter, import, save.
 2. *Išrašytos sąskaitos*: serial `SRS-` number 42 printed as `SRS-00042` (and the other two
    equally); printing the invoice shows the same number as the sors PDF.
 3. Buyer persons created with "Klientas" ticked; the natural person is marked as such.
@@ -70,10 +73,10 @@ File: 3 sales, numbers `SRS-00042`, `SRS-00043`, `2026/0007`, one buyer who is a
 ## 6. Earlier ivesk.lt imports
 
 1. In a copy of a company that imported purchases through ivesk.lt (system ID `ivsk`), import a
-   sors export of the same documents (same `id`) with `sors - gautos sąskaitos`.
+   sors export of the same documents (same `id`) with the sors.lt purchase adapter.
 2. The existing invoices are updated, not duplicated; their VAT now sits on the VAT account and
    the purchase VAT schema (ivesk.lt's misbookings are corrected by the update).
-3. Import an old ivesk.lt file (no `version`) with `sors - gautos sąskaitos` → imports as before.
+3. Import an old ivesk.lt file (no `version`) with the sors.lt purchase adapter → imports as before.
 
 ## 7. Credit note
 
@@ -133,7 +136,7 @@ File: 3 sales, numbers `SRS-00042`, `SRS-00043`, `2026/0007`, one buyer who is a
 
 1. Import a purchase file made for another company → one message: "Faile nėra gautų sąskaitų
    įmonei, kurios kodas …", listing the buyer and seller codes found. Nothing saved.
-2. A sales-only file through `sors - gautos sąskaitos` → same message plus the hint to tick
+2. A sales-only file through the sors.lt purchase adapter → same message plus the hint to tick
    "Išrašytos Sąskaitos".
 3. A file with several errors → one dialog listing every error, each with date, number, counterparty.
 4. A file with `version="2"` → "Failo formato versija 2 … nepalaikoma".

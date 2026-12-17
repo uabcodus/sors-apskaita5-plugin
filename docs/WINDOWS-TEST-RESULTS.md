@@ -11,8 +11,8 @@ Windows 11, installed Apskaita5 (2021-03-23), test companies only. Steps refer t
 | Step | How | Result |
 | --- | --- | --- |
 | Build, unit tests | - | OK, 89 tests (84 before the fixes). Installer script needed a fix, see below |
-| 1 Install | Silent setup | OK: folder detected, files in place, ivesk_lt untouched. Wizard pages, wrong-folder warning and upgrade while running: **not tested** |
-| 2 Adapters per direction | App, Form | OK. In the app ivesk.lt is **preselected**, the user has to pick the sors adapter. The sales list was checked in the form only |
+| 1 Install | Silent setup, wizard | OK: folder detected, files in place, ivesk_lt untouched. Disk search, with test builds: finds a copy 10 folders deep, not 11; a whole C: took 9 s. Wrong-folder warning and upgrade while running: **not tested** |
+| 2 Adapters per direction | App, Form | OK. Apskaita5 loads the sors adapter before ivesk.lt, so it is preselected. An Apskaita5 that had already loaded ivesk.lt when the plugin was installed lists ivesk.lt first until it restarts. The sales list was checked in the form only |
 | 3 Purchases | Form, Host | OK |
 | 4 Sales | Form, Host | OK. Printing: **not tested** |
 | 5 Re-import | Host | OK, updated in place |
@@ -26,7 +26,7 @@ Windows 11, installed Apskaita5 (2021-03-23), test companies only. Steps refer t
 | 13 Wrong file | Form, Host | OK |
 | 14 Signature | - | **Not tested**, no certificate |
 | 15 Uninstall | Silent | OK on the copy |
-| File from the sors exporter (`feat/apskaita5-sales`) | Host | OK: purchases, USD, receipt, sales, natural person, credit note |
+| File from the sors exporter (`feat/apskaita5-sales`) | Host | OK: purchases, USD, receipt, sales, natural person, credit note. A buyer without a code is stored as not real |
 
 ## Fixed
 
@@ -48,12 +48,6 @@ Windows 11, installed Apskaita5 (2021-03-23), test companies only. Steps refer t
 - When several schemas fit and neither the service's nor the dialog's schema is one of them, the
   best match is still taken without a warning. Users should choose the normal sale or purchase
   schema in the dialog.
-- sors exporter: a counterparty without a code is exported with a synthetic one (`K22J9DBR4P`).
-  Apskaita5 stores it as real and i.SAF would report it as the registration number. With the code
-  left out, the plugin creates a `SORS…` code marked as not real, reported as `ND`.
-- sors guide (`apskaita5.md`): it says the bundled schemas share external code `PVM1` (they are
-  empty) and that ivesk.lt matches by external code (it matches by tax code). The new message is
-  missing from it.
 - The 0.9.0 client test package predates these fixes.
 
 ## The bundled ivesk.lt adapter
