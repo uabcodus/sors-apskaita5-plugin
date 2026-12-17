@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<documents>
+ <document>
+  <id>87412</id>
+  <date>2025-03-14</date>
+  <operationdate>2025-03-14</operationdate>
+  <duedate>2025-03-28</duedate>
+  <paymentterm>14</paymentterm>
+  <docnum>TLK 0045871</docnum>
+  <ordernum>PO-77</ordernum>
+  <subtotal>150.50</subtotal>
+  <vat>31.61</vat>
+  <total>182.11</total>
+  <currency>EUR</currency>
+  <url>https://ivesk.lt/d/87412</url>
+  <filename>tlk-0045871.pdf</filename>
+  <report2isaf>true</report2isaf>
+  <separatevat>true</separatevat>
+  <sellerid>551</sellerid>
+  <sellercode>111222333</sellercode>
+  <sellervat>LT112223314</sellervat>
+  <sellername>Telekomas AB</sellername>
+  <selleraddress>Gedimino pr. 1, Vilnius</selleraddress>
+  <sellerisperson>false</sellerisperson>
+  <sellercountry>LT</sellercountry>
+  <selleriban>LT217300010000000001</selleriban>
+  <buyerid>9</buyerid>
+  <buyercode>304000000</buyercode>
+  <buyervat>LT100000000001</buyervat>
+  <buyername>Klientas UAB</buyername>
+  <buyeraddress>Kaunas</buyeraddress>
+  <buyerisperson>false</buyerisperson>
+  <buyercountry>LT</buyercountry>
+  <hasreceipt>false</hasreceipt>
+  <line>
+   <subtotal>120.50</subtotal>
+   <vat>25.31</vat>
+   <vatpercent>21</vatpercent>
+   <total>145.81</total>
+   <code>6110</code>
+   <vatclass>PVM1</vatclass>
+  </line>
+  <line>
+   <subtotal>30.00</subtotal>
+   <vat>6.30</vat>
+   <vatpercent>21</vatpercent>
+   <total>36.30</total>
+   <code>KONS</code>
+   <vatclass></vatclass>
+  </line>
+ </document>
+ <document>
+  <id>87413</id>
+  <date>2025-03-15</date>
+  <docnum>99</docnum>
+  <subtotal>10.00</subtotal>
+  <vat>0</vat>
+  <total>10.00</total>
+  <currency>EUR</currency>
+  <report2isaf>false</report2isaf>
+  <separatevat>false</separatevat>
+  <sellercode>444555666</sellercode>
+  <sellername>Kitas tiekėjas</sellername>
+  <sellerisperson>false</sellerisperson>
+  <buyercode>999999999</buyercode>
+  <buyername>Kita įmonė</buyername>
+  <buyerisperson>false</buyerisperson>
+  <line>
+   <subtotal>10.00</subtotal>
+   <vat>0</vat>
+   <vatpercent>0</vatpercent>
+   <total>10.00</total>
+   <code>6000</code>
+  </line>
+ </document>
+</documents>

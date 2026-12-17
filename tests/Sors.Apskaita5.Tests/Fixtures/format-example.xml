@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<documents format="sors" version="1">
+ <document>
+  <id>0b6c…</id>
+  <date>2026-12-01</date>
+  <docnum>SRS-00042</docnum>
+  <subtotal>200.00</subtotal>
+  <vat>42.00</vat>
+  <total>242.00</total>
+  <currency>EUR</currency>
+  <report2isaf>true</report2isaf>
+  <separatevat>true</separatevat>
+  <sellercode>304000000</sellercode>
+  <sellername>Client UAB</sellername>
+  <sellerisperson>false</sellerisperson>
+  <sellercountry>LT</sellercountry>
+  <buyercode>123456789</buyercode>
+  <buyervat>LT123456789</buyervat>
+  <buyername>Buyer UAB</buyername>
+  <buyerisperson>false</buyerisperson>
+  <buyercountry>LT</buyercountry>
+  <direction>sale</direction>
+  <line>
+   <subtotal>200.00</subtotal>
+   <vat>42.00</vat>
+   <vatpercent>21.00</vatpercent>
+   <total>242.00</total>
+   <code>5000</code>
+   <name>Konsultacijos</name>
+   <vatclass>PVM1</vatclass>
+   <quantity>2</quantity>
+   <unitprice>100.0000</unitprice>
+   <unit>val.</unit>
+  </line>
+ </document>
+</documents>
