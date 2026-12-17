@@ -48,7 +48,7 @@ public class FileLevelTests
     {
         var ex = ImportFails(Doc.File(Doc.Sale()), InvoiceDirection.Purchase);
 
-        Assert.EndsWith("Faile yra išrašytų sąskaitų (1) – jas importuokite pažymėję „Išrašytos Sąskaitos“ ir pasirinkę adapterį „sors - išrašytos sąskaitos“.", ex.Message);
+        Assert.EndsWith("Faile yra išrašytų sąskaitų (1) – jas importuokite pažymėję „Išrašytos Sąskaitos“ ir pasirinkę adapterį „sors.lt - gautų ir siunčiamų sąskaitų adapteris“.", ex.Message);
     }
 
     [Fact]

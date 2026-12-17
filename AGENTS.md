@@ -2,8 +2,10 @@
 
 Invoice import plugin for the open-source Lithuanian accounting program Apskaita5. It reads the
 XML that the sors SaaS exports (contract: `docs/FORMAT.md`) and adds two adapters to Apskaita5's
-*Sąskaitų faktūrų importas* dialog: `sors - gautos sąskaitos` (purchases, system ID `ivsk`) and
-`sors - išrašytos sąskaitos` (sales, system ID `sors`). README.md explains the design.
+*Sąskaitų faktūrų importas* dialog, one per direction: purchases (system ID `ivsk`) and sales
+(system ID `sors`). Both are named `sors.lt - gautų ir siunčiamų sąskaitų adapteris`, since the
+dialog lists only the adapters of the direction its "Išrašytos Sąskaitos" box selects. README.md
+explains the design.
 
 ## Status (2026-12-17)
 

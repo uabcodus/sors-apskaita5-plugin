@@ -44,6 +44,12 @@ New elements, written after `buyercountry` and before the first `<line>`:
 | `currencyrate` | Written only when `currency` differs from `basecurrency`: units of the document currency per 1 unit of the base currency (ECB style, `1 EUR = 1.0850 USD` → `1.0850`), up to 6 decimals.                                  |
 | `buyeriban`    | The buyer's bank account, when known (sales).                                                                                                                                                                                |
 
+The counterparty's code (`sellercode` of a purchase, `buyercode` of a sale) is left out when the
+counterparty has none. The plugin then makes a stable code from `sellerid`/`buyerid`
+(`SORS` + the id's first 16 letters and digits) and marks it as not real, so Apskaita5 reports
+`ND` in i.SAF. A code is at most 20 characters. The ivesk adapter refuses a supplier without a
+code, so files meant for it carry a made-up one.
+
 `docnum` carries the number as printed (e.g. `ABC-000123`). For a sale the plugin splits it
 into Apskaita5's serial and number itself.
 

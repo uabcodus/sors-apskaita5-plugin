@@ -8,6 +8,9 @@ namespace Sors.Apskaita5.Import
         public const string ErrorsHeader = "Importuojamame faile rasta klaidų ({0}), todėl nė viena sąskaita neimportuota:";
         public const string MoreErrors = "… ir dar {0} klaidų.";
 
+        /// <summary>Both adapters share the name: the dialog lists only the one for the chosen direction.</summary>
+        public const string AdapterName = "sors.lt - gautų ir siunčiamų sąskaitų adapteris";
+
         public const string InvalidXml = "Failas nėra tinkamas XML failas: {0}";
         public const string WrongRoot = "Failas nėra sors (ivesk.lt) sąskaitų failas: pagrindinis elementas yra <{0}>, o turi būti <documents>.";
         public const string InvalidVersion = "Netinkama failo formato versija „{0}“.";
@@ -16,8 +19,8 @@ namespace Sors.Apskaita5.Import
 
         public const string NoMatchPurchase = "Faile nėra gautų sąskaitų įmonei, kurios kodas {0}: gautos sąskaitos pirkėjo kodas (buyercode) turi sutapti su įmonės kodu. Faile rasti pirkėjų kodai: {1}; pardavėjų kodai: {2}.";
         public const string NoMatchSale = "Faile nėra išrašytų sąskaitų įmonei, kurios kodas {0}: išrašytos sąskaitos pardavėjo kodas (sellercode) turi sutapti su įmonės kodu. Faile rasti pirkėjų kodai: {1}; pardavėjų kodai: {2}.";
-        public const string HintSalesInFile = " Faile yra išrašytų sąskaitų ({0}) – jas importuokite pažymėję „Išrašytos Sąskaitos“ ir pasirinkę adapterį „sors - išrašytos sąskaitos“.";
-        public const string HintPurchasesInFile = " Faile yra gautų sąskaitų ({0}) – jas importuokite nepažymėję „Išrašytos Sąskaitos“ ir pasirinkę adapterį „sors - gautos sąskaitos“.";
+        public const string HintSalesInFile = " Faile yra išrašytų sąskaitų ({0}) – jas importuokite pažymėję „Išrašytos Sąskaitos“ ir pasirinkę adapterį „" + AdapterName + "“.";
+        public const string HintPurchasesInFile = " Faile yra gautų sąskaitų ({0}) – jas importuokite nepažymėję „Išrašytos Sąskaitos“ ir pasirinkę adapterį „" + AdapterName + "“.";
 
         public const string DocumentContext = "Sąskaita {0} Nr. {1}, {2}";
         public const string DocumentContextByIndex = "{0}-as dokumentas faile";
@@ -62,7 +65,7 @@ namespace Sors.Apskaita5.Import
         public const string LineVatWithZeroRate = "PVM suma {0}, bet PVM tarifas 0 %.";
         public const string LineVatOutOfRange = "PVM suma {0} skiriasi nuo {1} % nuo {2} ({3}) daugiau nei 10,00 – Apskaita5 tokios eilutės neišsaugos.";
         public const string SchemaNotFound = "nerasta {1} tinkanti PVM deklaravimo schema su mokesčio kodu „{0}“.";
-        public const string SchemaNoExternalCode = "PVM deklaravimo schema „{0}“ (mokesčio kodas „{1}“) neturi išorinio kodo, todėl Apskaita5 negali jos priskirti importuojamai eilutei. Įrašykite šiai schemai unikalų išorinį kodą.";
+        public const string SchemaNoExternalCode = "PVM deklaravimo schema „{0}“ (mokesčio kodas „{1}“) neturi išorinio kodo, todėl Apskaita5 negali jos priskirti importuojamai eilutei. Įrašykite šiai schemai unikalų išorinį kodą (schemos lango laukas „Kodas“).";
         public const string SchemaHostPicksOther = "PVM deklaravimo schema „{0}“ (mokesčio kodas „{1}“) turi išorinį kodą „{2}“, bet tą patį išorinį kodą turi ir ankstesnė schema „{3}“, skirta {4}; Apskaita5 importuodama paimtų ją. Suteikite PVM schemoms unikalius išorinius kodus.";
         public const string SchemaDefaultMissing = "PVM klasifikatorius (vatclass) nenurodytas, o numatytoji PVM schema nepasirinkta.";
         public const string SchemaDefaultNoExternalCode = "PVM klasifikatorius (vatclass) nenurodytas, o numatytoji PVM schema „{0}“ neturi išorinio kodo, todėl jos negalima priskirti importuojamai eilutei.";

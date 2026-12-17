@@ -25,6 +25,12 @@ namespace Sors.Apskaita5.Plugin
 
         public abstract string IdPrefix { get; }
 
+        /// <summary>The name in the dialog's adapter list.</summary>
+        public override string ToString()
+        {
+            return Messages.AdapterName;
+        }
+
         public string FileExtension
         {
             get { return "xml"; }
@@ -135,11 +141,6 @@ namespace Sors.Apskaita5.Plugin
         {
             get { return "ivsk"; }
         }
-
-        public override string ToString()
-        {
-            return "sors - gautos sąskaitos";
-        }
     }
 
     /// <summary>Sales (issued invoices).</summary>
@@ -154,11 +155,6 @@ namespace Sors.Apskaita5.Plugin
         public override string IdPrefix
         {
             get { return "sors"; }
-        }
-
-        public override string ToString()
-        {
-            return "sors - išrašytos sąskaitos";
         }
     }
 }

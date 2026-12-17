@@ -3,12 +3,13 @@
 An invoice-import plugin for [Apskaita5](https://github.com/ApskaitaApp/Apskaita5), the open-source
 Lithuanian accounting program. It reads the invoice XML that sors exports
 ([docs/FORMAT.md](docs/FORMAT.md)) and adds two adapters to Apskaita5's
-*Importuoti sąskaitas faktūras* dialog:
+*Sąskaitų faktūrų importas* dialog. Both are named `sors.lt - gautų ir siunčiamų sąskaitų adapteris`;
+the dialog's "Išrašytos Sąskaitos" box decides which one it lists:
 
-| Adapter (as shown in the dialog) | "Išrašytos Sąskaitos" | System ID | Imports |
-|---|---|---|---|
-| `sors - gautos sąskaitos` | off | `ivsk` | purchase invoices: `buyercode` = your company code |
-| `sors - išrašytos sąskaitos` | on | `sors` | sales invoices: `sellercode` = your company code |
+| "Išrašytos Sąskaitos" | System ID | Imports |
+|---|---|---|
+| off | `ivsk` | purchase invoices: `buyercode` = your company code |
+| on | `sors` | sales invoices: `sellercode` = your company code |
 
 Both read FORMAT.md version 1 and the older ivesk.lt files (no `version` attribute).
 Documents of the other direction in the same file are skipped silently, so one export
