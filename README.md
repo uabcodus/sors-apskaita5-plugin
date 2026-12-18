@@ -114,7 +114,11 @@ set up; see [docs/SIGNING.md](docs/SIGNING.md).
 - `.github/workflows/ci.yml` - every push to `master` and pull request: tests, build and an unsigned
   installer as a workflow artifact.
 - `.github/workflows/release.yml` - a `vX.Y.Z` tag builds the plugin and the installer and publishes
-  them. With SignPath set up, it has SignPath sign `A5Plugin.dll` (release-signing policy), builds
+  them. The setup is attached twice: as `sors-apskaita5-plugin-X.Y.Z.exe` and as
+  `sors-apskaita5-plugin-setup.exe`, so that
+  `https://github.com/uabcodus/sors-apskaita5-plugin/releases/latest/download/sors-apskaita5-plugin-setup.exe`
+  (and `.../latest/download/A5Plugin.dll`) always download the newest release. sors links to these
+  two addresses; keep both file names. With SignPath set up, it has SignPath sign `A5Plugin.dll` (release-signing policy), builds
   the installer around the signed DLL and has that signed too. A manual run does the same with the
   test-signing policy and keeps the files as workflow artifacts only.
 - `.signpath/artifact-configurations/` - the two SignPath artifact configurations (`plugin-dll`,
