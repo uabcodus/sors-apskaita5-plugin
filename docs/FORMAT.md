@@ -67,7 +67,10 @@ Existing elements, in this order (unchanged): `subtotal`, `vat`, `vatpercent`, `
 - `code`: an Apskaita5 service code, else a ledger account number. Purchases book to class
   1, 2 or 6 accounts, sales to class 5 accounts. The service's purchase or sales
   side is used according to `direction`.
-- `name`: the line's printed description. (The ivesk adapter ignores it.)
+- `name`: the line's printed description, left out when the line has none (a summary-mode
+  read, a rolled-up line). The plugin then names the line after the service, else the dialog's
+  "Eilutės turinys", else "Turinys". (The ivesk adapter ignores it and always takes the service
+  name or "Eilutės turinys".)
 - `vatclass`: the i.SAF tax code (`PVM1`…), matched to an Apskaita5 VAT declaration
   schema's tax code. Purchase and sales schemas may share a tax code: the plugin picks the
   one whose traded type fits the direction.
