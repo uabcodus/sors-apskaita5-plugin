@@ -18,6 +18,11 @@
       <HintPath>$(ApskaitaLibDir)ApskaitaObjects.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- Person and PersonInfoList derive from Csla types, so creating a counterparty needs it at compile time. -->
+    <Reference Include="Csla">
+      <HintPath>$(ApskaitaLibDir)Csla.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="InvoiceInfo">
       <HintPath>$(ApskaitaLibDir)InvoiceInfo.dll</HintPath>
       <Private>false</Private>

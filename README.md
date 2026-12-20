@@ -41,7 +41,7 @@ problems:
 - **System ID + `id`** → the invoice's external ID. Re-importing a file updates the invoices
   (Apskaita5 replaces all their lines). Avoid changing the system ID in the dialog.
 - **Counterparty**: purchase → seller (marked supplier), sale → buyer (marked client); unknown
-  codes become new persons. A counterparty without a code gets a local code `SORS` + its sors id
+  codes become new persons, once per code (see the known issue below). A counterparty without a code gets a local code `SORS` + its sors id
   (max 20 characters) marked as not real, so i.SAF reports "ND".
 - **Sales numbers**: `docnum` is split at its trailing digits: `SRS-00042` → serial `SRS-`,
   number 42, 5 digits; `SRS20261201-7` (Apskaita5's date numbering) → serial `SRS`, number 7,
@@ -171,13 +171,22 @@ blocked, unblock it in its file properties.
 
 ## Known Apskaita5 issue: duplicate counterparties
 
-When one file holds two or more invoices for the **same new** counterparty code, Apskaita5 2021
-creates that person once per invoice (its import never records the codes it already created).
+When one file holds two or more invoices for the **same new** counterparty code, Apskaita5's import
+creates that person once per invoice (`ImportInvoicesReceivedCommand`/`ImportInvoicesMadeCommand`
+check a `newPersonCodes` list that nothing ever adds to; the 2021-03-23 release and master alike).
 All invoices link to the first copy; the extra copies are empty duplicates that block editing
-(Apskaita5 reports the code is not unique) until deleted. Sors exports that give many B2C buyers
-one shared code hit this on the first import. Work-arounds: create the counterparty in Apskaita5
-before importing, or import once and delete the empty duplicates. The fix belongs in Apskaita5
-(`InvoiceMadeImportCommand`/`InvoiceReceivedImportCommand`: add each new code to `newPersonCodes`).
+(Apskaita5 reports the code is not unique) until deleted. Every adapter is affected, the bundled
+ivesk.lt one included, since the bug is in the command that saves what an adapter reads.
+
+Since 1.1.0 the plugin works around it: after reading the file, it creates each new counterparty
+that two or more invoices share once, the way the import itself would (`CounterpartyCards`,
+choice of codes in `SharedCounterparties`), so the import finds it by its code. A counterparty on
+a single invoice is still created by Apskaita5. Apskaita5 asks "Importuoti?" only after the
+adapter has read the file, so a counterparty made this way stays when the user answers no.
+
+Cleaning up an earlier import: delete the empty duplicates (the copy the invoices use refuses
+deletion as "naudojamas apskaitoje"). The fix belongs in Apskaita5: add each new code to
+`newPersonCodes` in both commands.
 
 ## Licence
 

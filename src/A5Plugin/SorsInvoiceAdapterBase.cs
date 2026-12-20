@@ -102,7 +102,9 @@ namespace Sors.Apskaita5.Plugin
                 AllowNullVatSchema = allowNullVatSchema
             };
 
-            return InvoiceImporter.Import(dataStream, options, lookups);
+            List<InvoiceInfo.InvoiceInfo> invoices = InvoiceImporter.Import(dataStream, options, lookups);
+            CounterpartyCards.CreateShared(invoices, Direction);
+            return invoices;
         }
 
         private static VatSchemaRecord? ToRecord(VatDeclarationSchemaInfo? schema, Dictionary<int, VatSchemaRecord> known)

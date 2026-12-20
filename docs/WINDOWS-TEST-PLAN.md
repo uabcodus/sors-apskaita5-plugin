@@ -99,11 +99,16 @@ File: 3 sales, numbers `SRS-00042`, `SRS-00043`, `2026/0007`, one buyer who is a
 1. Purchases from a supplier code not in Apskaita5 → the person is created with "Tiekėjas" ticked,
    name, VAT code, address, IBAN, country.
 2. A purchase without `sellercode` → person with code `SORS…`, marked "kodas nėra tikras".
-3. **Duplicate person (Apskaita5 bug):** one file with **two** sales for the **same new** buyer code
-   (also: two buyers sharing the fixed B2C code sors uses). After saving, open *Asmenys* and search
-   the code: expect 2 rows (bug). Record: which row the invoices reference, whether editing either
-   row fails with a "not unique" message, whether deleting the empty one works, and the counts in
-   the import success message. Repeat with the person created beforehand → no duplicate.
+3. **Duplicate person (Apskaita5 bug, worked around since 1.1.0):** one file with **two** sales for
+   the **same new** buyer code (also: two buyers sharing the fixed B2C code sors uses), and one with
+   two purchases for the same new supplier code. After saving, open *Asmenys* and search the code:
+   expect **1** row, ticked "Pirkėjas" (sales) or "Tiekėjas" (purchases), with the same name, VAT
+   code, address, IBAN, country, currency and default accounts as a person Apskaita5 creates for a
+   single-invoice counterparty; both invoices reference it, and editing it saves.
+4. The same file, answering **no** to "Importuoti?": the shared counterparty exists, no invoice was
+   saved. Importing again: still 1 row.
+5. A shared code that fails Apskaita5's person rules (e.g. a 21-character code edited into the
+   file): the dialog shows "Nepavyko sukurti kontrahento …" and nothing is imported.
 
 ## 10. Lines by service code vs account code
 

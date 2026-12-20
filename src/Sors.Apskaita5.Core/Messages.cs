@@ -52,6 +52,8 @@ namespace Sors.Apskaita5.Import
         public const string PartyCodeTooLong = "{0} kodas „{1}“ ilgesnis nei 20 simbolių.";
         public const string PartyVatCodeTooLong = "{0} PVM kodas „{1}“ ilgesnis nei 20 simbolių.";
         public const string PartyNameMissing = "nenurodytas {0} pavadinimas.";
+        /// <summary>A counterparty the plugin makes before the import, so Apskaita5 does not make one per invoice.</summary>
+        public const string CounterpartyNotCreated = "Nepavyko sukurti kontrahento „{0}“ (kodas {1}): {2}";
 
         public const string LineTotalMismatch = "suma su PVM {0} nelygi sumai be PVM {1} ir PVM {2} sumai.";
         public const string LineZeroSumWithVat = "suma be PVM lygi 0, o PVM suma {0}.";
