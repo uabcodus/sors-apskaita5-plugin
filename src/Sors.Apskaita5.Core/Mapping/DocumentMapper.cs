@@ -31,6 +31,12 @@ namespace Sors.Apskaita5.Import.Mapping
         private readonly ImportOptions _options;
         private readonly LineMapper _lines;
 
+        /// <summary>Whether any line mapped so far found no VAT schema it could book.</summary>
+        public bool SchemaFailed
+        {
+            get { return _lines.SchemaFailed; }
+        }
+
         public DocumentMapper(ImportOptions options, ImportLookups lookups)
         {
             _options = options;

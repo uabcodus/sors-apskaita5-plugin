@@ -76,6 +76,32 @@ public class VatSchemaTests
             ImportFails(Doc.File(Doc.Purchase().LineSet("vatclass", null)), InvoiceDirection.Purchase, options).Message);
     }
 
+    private const string NonVatPayerHint = "Jei įmonė nėra PVM mokėtoja ir PVM deklaracijų neteikia, Apskaita5 įmonės duomenyse (meniu „Duomenys“, punktas „Įmonės duomenys“) nuimkite žymę „Naudoti PVM deklaracijas“ – tada PVM schemų nereikia.";
+
+    [Fact]
+    public void A_line_without_a_schema_ends_the_error_list_with_the_non_vat_payer_hint()
+    {
+        // A non-VAT payer that left "Naudoti PVM deklaracijas" ticked got one schema error per line
+        // (44 in one file) and no word that the company needs no schemas at all.
+        var options = Options(InvoiceDirection.Purchase);
+        options.DefaultVatSchema = new VatSchemaRecord { Id = 30, Name = "Ne PVM objektas", TaxCode = "PVM100", TradedType = SchemaTradedType.All };
+        var file = Doc.File(Doc.Purchase().LineSet("vatclass", null), Doc.Purchase("p-2", "AB-124").LineSet("vatclass", "PVM100"));
+
+        string message = ImportFails(file, InvoiceDirection.Purchase, options).Message;
+
+        Assert.EndsWith("\r\n\r\n" + NonVatPayerHint, message);
+        Assert.Single(message.Split(new[] { NonVatPayerHint }, StringSplitOptions.None).Skip(1));
+    }
+
+    [Fact]
+    public void Errors_unrelated_to_vat_schemas_carry_no_vat_hint()
+    {
+        string message = ImportFails(Doc.File(Doc.Purchase().LineSet("code", "9999")), InvoiceDirection.Purchase).Message;
+
+        Assert.Contains("kodas „9999“ nėra nei Apskaita5 paslaugos kodas", message);
+        Assert.DoesNotContain(NonVatPayerHint, message);
+    }
+
     /// <summary>The PVM1 schemas of Apskaita5's PVM_deklaravimo_schemos.xml, in the host's list order (by name).</summary>
     private static ImportLookups BundledPvm1(Func<int, string> externalCode)
     {

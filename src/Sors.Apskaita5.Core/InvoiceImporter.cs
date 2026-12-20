@@ -85,7 +85,8 @@ namespace Sors.Apskaita5.Import
                 result.Add(mapped!.Info);
             }
 
-            if (errors.Count > 0) throw new InvoiceImportException(errors);
+            if (errors.Count > 0)
+                throw new InvoiceImportException(errors, mapper.SchemaFailed ? Messages.HintNoVatDeclarations : null);
             if (file.Documents.Count > 0 && matched == 0)
                 throw new InvoiceImportException(NoMatchMessage(options, buyerCodes, sellerCodes, otherDirection));
             return result;

@@ -131,6 +131,10 @@ File: 3 sales, numbers `SRS-00042`, `SRS-00043`, `2026/0007`, one buyer who is a
 1. In the non-VAT company, import a purchase file with `separatevat` false and lines vat 0 → gross
    sums, rate 0, internal comment "PVM įtrauktas į bendrą sumą.".
 2. Import a sale with the VAT account left empty in the dialog → saved without VAT.
+3. Tick "Naudoti PVM deklaracijas" in the non-VAT company's data, leave the schemas without
+   external codes and import a purchase file → the error list ends with "Jei įmonė nėra PVM
+   mokėtoja … nuimkite žymę „Naudoti PVM deklaracijas“", shown once. Untick it → the same file
+   imports without schemas.
 
 ## 13. Wrong-company file
 

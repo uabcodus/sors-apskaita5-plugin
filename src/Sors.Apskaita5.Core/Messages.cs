@@ -70,6 +70,8 @@ namespace Sors.Apskaita5.Import
         public const string SchemaDefaultMissing = "PVM klasifikatorius (vatclass) nenurodytas, o numatytoji PVM schema nepasirinkta.";
         public const string SchemaDefaultNoExternalCode = "PVM klasifikatorius (vatclass) nenurodytas, o numatytoji PVM schema „{0}“ neturi išorinio kodo, todėl jos negalima priskirti importuojamai eilutei.";
         public const string SchemaDefaultHostPicksOther = "PVM klasifikatorius (vatclass) nenurodytas, o numatytosios PVM schemos „{0}“ išorinį kodą „{1}“ turi ir ankstesnė schema „{2}“, skirta {3}; Apskaita5 importuodama paimtų ją. Suteikite PVM schemoms unikalius išorinius kodus.";
+        /// <summary>Follows the error list when a line found no VAT schema: a company that files no VAT return needs none.</summary>
+        public const string HintNoVatDeclarations = "Jei įmonė nėra PVM mokėtoja ir PVM deklaracijų neteikia, Apskaita5 įmonės duomenyse (meniu „Duomenys“, punktas „Įmonės duomenys“) nuimkite žymę „Naudoti PVM deklaracijas“ – tada PVM schemų nereikia.";
         public const string WordForPurchases = "įsigijimams";
         public const string WordForSales = "pardavimams";
 

@@ -19,6 +19,9 @@ namespace Sors.Apskaita5.Import.Mapping
         private readonly ImportLookups _lookups;
         private readonly VatSchemaResolver _schemas;
 
+        /// <summary>Whether any line so far found no VAT schema it could book.</summary>
+        public bool SchemaFailed { get; private set; }
+
         public LineMapper(ImportOptions options, ImportLookups lookups)
         {
             _options = options;
@@ -84,7 +87,11 @@ namespace Sors.Apskaita5.Import.Mapping
 
             string? schemaError;
             string? schemaCode = _schemas.Resolve(line.Str("vatclass"), service, vatRate, out schemaError);
-            if (schemaError != null) errors.Add(schemaError);
+            if (schemaError != null)
+            {
+                errors.Add(schemaError);
+                SchemaFailed = true;
+            }
 
             if (errors.Count > errorsBefore) return null;
 
