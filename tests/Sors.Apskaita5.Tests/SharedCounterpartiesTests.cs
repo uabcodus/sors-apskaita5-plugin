@@ -60,6 +60,7 @@ public class SharedCounterpartiesTests
         var cards = SharedCounterparties.Select(invoices, _ => false);
 
         Assert.Equal(new[] { "300000022", "300000011" }, cards.Select(c => c.Code));
+        Assert.Equal(new[] { "300000022", "300000011", "300000033" }, SharedCounterparties.Select(invoices, _ => false, 1).Select(c => c.Code));
     }
 
     [Fact]

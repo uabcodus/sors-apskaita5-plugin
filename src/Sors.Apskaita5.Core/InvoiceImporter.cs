@@ -17,9 +17,12 @@ namespace Sors.Apskaita5.Import
             Sale
         }
 
+        /// <param name="hostChecks">Adds what the host would refuse to the invoices' errors, so that one list holds
+        /// everything to fix. It also gets the invoices that already have errors.</param>
         /// <exception cref="InvoiceImportException">The file is unreadable, has errors, or holds
         /// no invoice of the requested direction for the company.</exception>
-        public static List<InvoiceInfo.InvoiceInfo> Import(Stream stream, ImportOptions options, ImportLookups lookups)
+        public static List<InvoiceInfo.InvoiceInfo> Import(Stream stream, ImportOptions options, ImportLookups lookups,
+            Action<List<ReadInvoice>>? hostChecks = null)
         {
             if (stream == null) throw new ArgumentNullException("stream");
             if (options == null) throw new ArgumentNullException("options");
@@ -29,8 +32,8 @@ namespace Sors.Apskaita5.Import
             if (company.Length == 0) throw new InvoiceImportException(Messages.CompanyCodeMissing);
 
             RawFile file = SorsXmlReader.Read(stream);
-            var result = new List<InvoiceInfo.InvoiceInfo>();
-            var errors = new List<string>();
+            var read = new List<ReadInvoice>();
+            var reports = new List<KeyValuePair<string, List<string>>>();
             var buyerCodes = new List<string>();
             var sellerCodes = new List<string>();
             var ids = new Dictionary<string, bool>();
@@ -48,7 +51,9 @@ namespace Sors.Apskaita5.Import
                 DocumentKind kind = Classify(document, company, out classifyError);
                 if (classifyError != null)
                 {
-                    errors.Add(Context(document, kind == DocumentKind.Sale ? InvoiceDirection.Sale : InvoiceDirection.Purchase) + ": " + classifyError);
+                    reports.Add(new KeyValuePair<string, List<string>>(
+                        Context(document, kind == DocumentKind.Sale ? InvoiceDirection.Sale : InvoiceDirection.Purchase),
+                        new List<string> { classifyError }));
                     continue;
                 }
                 if (kind == DocumentKind.OtherCompany) continue;
@@ -60,6 +65,7 @@ namespace Sors.Apskaita5.Import
                 matched++;
 
                 var documentErrors = new List<string>();
+                reports.Add(new KeyValuePair<string, List<string>>(Context(document, options.Direction), documentErrors));
                 MappedDocument? mapped = mapper.Map(document, documentErrors);
                 if (mapped != null)
                 {
@@ -76,21 +82,33 @@ namespace Sors.Apskaita5.Import
                         else
                             numbers[mapped.NumberKey] = document.Str("docnum");
                     }
+                    read.Add(new ReadInvoice(mapped.Info, mapped.IsComplete, documentErrors));
                 }
-                if (documentErrors.Count > 0)
-                {
-                    string context = Context(document, options.Direction);
-                    foreach (string error in documentErrors) errors.Add(context + ": " + error);
-                    continue;
-                }
-                result.Add(mapped!.Info);
             }
 
+            if (hostChecks != null && read.Count > 0) hostChecks(read);
+
+            var errors = new List<string>();
+            foreach (KeyValuePair<string, List<string>> report in reports)
+            {
+                foreach (string error in report.Value) errors.Add(report.Key + ": " + error + LineCount(error, mapper.SchemaErrors));
+            }
             if (errors.Count > 0)
-                throw new InvoiceImportException(errors, mapper.SchemaFailed ? Messages.HintNoVatDeclarations : null);
+                throw new InvoiceImportException(errors, mapper.SchemaErrors.Count > 0 ? Messages.HintNoVatDeclarations : null);
             if (file.Documents.Count > 0 && matched == 0)
                 throw new InvoiceImportException(NoMatchMessage(options, buyerCodes, sellerCodes, otherDirection));
-            return result;
+            return read.ConvertAll(invoice => invoice.Info);
+        }
+
+        /// <summary>How many lines a schema error stopped, which only the first of them reports.</summary>
+        private static string LineCount(string error, Dictionary<string, int> schemaErrors)
+        {
+            foreach (KeyValuePair<string, int> schemaError in schemaErrors)
+            {
+                if (schemaError.Value > 1 && error.EndsWith(schemaError.Key, StringComparison.Ordinal))
+                    return Messages.F(Messages.SchemaErrorLines, schemaError.Value);
+            }
+            return string.Empty;
         }
 
         private static DocumentKind Classify(RawDocument document, string company, out string? error)

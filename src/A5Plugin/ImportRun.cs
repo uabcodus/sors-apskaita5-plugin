@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Diagnostics;
+using System.Threading;
 using System.Windows.Forms;
 using ApskaitaObjects.Documents;
 using Csla;
@@ -14,7 +15,8 @@ namespace Sors.Apskaita5.Plugin
     /// <summary>
     /// Follows a file from the adapter into Apskaita5's import command, which the dialog runs after it
     /// has set the base-currency sums. CSLA announces the command before running it, on whichever thread
-    /// the dialog uses, which is the only moment the plugin can check and correct those sums.
+    /// the dialog uses, which is the only moment the plugin can check and correct those sums. It is also
+    /// after "Importuoti?", so counterparty cards made then are not left behind by a "no".
     /// </summary>
     internal static class ImportRun
     {
@@ -24,6 +26,7 @@ namespace Sors.Apskaita5.Plugin
 
         private static List<InvoiceInfo.InvoiceInfo>? _pending;
         private static InvoiceDirection _direction;
+        private static SynchronizationContext? _dialogThread;
 
         private static bool TransactionIsOpen
         {
@@ -42,6 +45,7 @@ namespace Sors.Apskaita5.Plugin
             foreach (InvoiceInfo.InvoiceInfo invoice in invoices) invoice.CurrencyRate = 0;
             _pending = invoices;
             _direction = direction;
+            _dialogThread = SynchronizationContext.Current;
             DataPortal.DataPortalInvoke -= OnDataPortalInvoke;
             DataPortal.DataPortalInvoke += OnDataPortalInvoke;
         }
@@ -57,6 +61,21 @@ namespace Sors.Apskaita5.Plugin
             HostChecks.RunWithRates(invoices, _direction);
             Application.Idle -= OnIdleAfterImport;
             Application.Idle += OnIdleAfterImport;
+
+            int cards = CounterpartyCards.CreateShared(invoices, _direction);
+            if (cards > 0 && _dialogThread != null) _dialogThread.Post(delegate { ReportCardsWhenIdle(cards); }, null);
+        }
+
+        // Application.Idle is per thread and does not fire while Apskaita5's own message is open
+        private static void ReportCardsWhenIdle(int cards)
+        {
+            EventHandler? report = null;
+            report = delegate
+            {
+                Application.Idle -= report;
+                MessageBox.Show(Messages.F(Messages.CounterpartiesCreated, cards), "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            };
+            Application.Idle += report;
         }
 
         // the event does not say what is about to run, and after a "no" to "Importuoti?" it is not the import

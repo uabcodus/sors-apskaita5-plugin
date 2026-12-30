@@ -9,13 +9,17 @@ namespace Sors.Apskaita5.Import.Mapping
 {
     internal sealed class MappedDocument
     {
-        public MappedDocument(InvoiceInfo.InvoiceInfo info, string? numberKey)
+        public MappedDocument(InvoiceInfo.InvoiceInfo info, bool isComplete, string? numberKey)
         {
             Info = info;
+            IsComplete = isComplete;
             NumberKey = numberKey;
         }
 
         public InvoiceInfo.InvoiceInfo Info { get; private set; }
+
+        /// <summary>See <see cref="ReadInvoice.IsComplete"/>.</summary>
+        public bool IsComplete { get; private set; }
 
         /// <summary>Serial/number key Apskaita5 keeps unique (sales only).</summary>
         public string? NumberKey { get; private set; }
@@ -31,10 +35,10 @@ namespace Sors.Apskaita5.Import.Mapping
         private readonly ImportOptions _options;
         private readonly LineMapper _lines;
 
-        /// <summary>Whether any line mapped so far found no VAT schema it could book.</summary>
-        public bool SchemaFailed
+        /// <summary>See <see cref="LineMapper.SchemaErrors"/>.</summary>
+        public Dictionary<string, int> SchemaErrors
         {
-            get { return _lines.SchemaFailed; }
+            get { return _lines.SchemaErrors; }
         }
 
         public DocumentMapper(ImportOptions options, ImportLookups lookups)
@@ -43,7 +47,10 @@ namespace Sors.Apskaita5.Import.Mapping
             _lines = new LineMapper(options, lookups);
         }
 
-        /// <summary>Returns null when the document has errors; they are added without context.</summary>
+        /// <summary>
+        /// Adds the document's errors without context. Returns null when they leave no invoice to look for in
+        /// Apskaita5; with other errors the invoice still comes back, without the lines that failed.
+        /// </summary>
         public MappedDocument? Map(RawDocument document, IList<string> errors)
         {
             int errorsBefore = errors.Count;
@@ -77,33 +84,44 @@ namespace Sors.Apskaita5.Import.Mapping
             ClientInfo? payer = PartyMapper.Map(document, direction, currency, errors);
 
             var items = new List<InvoiceItemInfo>();
+            bool linesFailed = false;
             for (int i = 0; i < document.Lines.Count; i++)
             {
                 var lineErrors = new List<string>();
-                InvoiceItemInfo? line = _lines.Map(document.Lines[i], separateVat, lineErrors);
+                bool lineFailed;
+                InvoiceItemInfo? line = _lines.Map(document.Lines[i], separateVat, lineErrors, out lineFailed);
+                linesFailed |= lineFailed;
                 foreach (string error in lineErrors)
                     errors.Add(Messages.F(Messages.LineContext, i + 1, error));
                 if (line == null) continue;
                 // the bank's rate, which replaces the file's, is not known yet but hardly differs
                 if (rate > 0 && rate != 1 && HostRounding.CRound(line.Sum * rate) == 0)
+                {
                     errors.Add(Messages.F(Messages.LineContext, i + 1,
                         Messages.F(Messages.LineWorthNothing, Messages.Amount((decimal)line.Sum), currency)));
+                    continue;
+                }
                 items.Add(line);
             }
-            if (items.Count == 0 && errors.Count == errorsBefore) errors.Add(Messages.NoLines);
-            else if (errors.Count == errorsBefore && NetTotal(items) == 0) errors.Add(Messages.ZeroTotal);
+            if (!linesFailed && errors.Count == errorsBefore)
+            {
+                if (items.Count == 0) errors.Add(Messages.NoLines);
+                else if (NetTotal(items) == 0) errors.Add(Messages.ZeroTotal);
+            }
 
-            if (errors.Count > errorsBefore) return null;
+            if (id.Length == 0 || fullId.Length > ExternalIdMaxLength || !date.HasValue || payer == null || !IsCurrencyCode(currency)
+                || docNumber.Length == 0 || docNumber.Length > DocNumberMaxLength || (direction == InvoiceDirection.Sale && split == null))
+                return null;
 
             var info = new InvoiceInfo.InvoiceInfo
             {
                 ID = fullId,
-                Date = date!.Value,
+                Date = date.Value,
                 Content = _options.DefaultContent,
                 LanguageCode = "LT",
                 CurrencyCode = currency,
                 CurrencyRate = rate,
-                Payer = payer!,
+                Payer = payer,
                 CommentsInternal = InternalComments.Build(dueDate, document.OptionalStr("ordernum"),
                     reportToIsaf, separateVat, document.OptionalStr("url")),
                 InvoiceItems = items
@@ -123,7 +141,7 @@ namespace Sors.Apskaita5.Import.Mapping
 
             SetBaseCurrencyValues(info, rate);
             info.CalculateSubtotals();
-            return new MappedDocument(info, split == null ? null : split.UniquenessKey(date.Value));
+            return new MappedDocument(info, !linesFailed && errors.Count == errorsBefore, split == null ? null : split.UniquenessKey(date.Value));
         }
 
         private static double NetTotal(List<InvoiceItemInfo> items)

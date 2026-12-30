@@ -19,21 +19,35 @@ namespace Sors.Apskaita5.Import.Mapping
         private readonly ImportLookups _lookups;
         private readonly VatSchemaResolver _schemas;
 
-        /// <summary>Whether any line so far found no VAT schema it could book.</summary>
-        public bool SchemaFailed { get; private set; }
+        /// <summary>
+        /// Each VAT schema error so far with the number of lines it stopped. One schema setting can stop every
+        /// line in the file, so only the first line reports it, or the rest would push other errors off the list.
+        /// </summary>
+        public Dictionary<string, int> SchemaErrors { get; private set; }
 
         public LineMapper(ImportOptions options, ImportLookups lookups)
         {
             _options = options;
             _lookups = lookups;
             _schemas = new VatSchemaResolver(lookups, options);
+            SchemaErrors = new Dictionary<string, int>();
         }
 
         /// <summary>
-        /// Returns null when the line has errors (added to <paramref name="errors"/>) or is an
-        /// all-zero line, which Apskaita5 cannot store and which changes no sum.
+        /// Returns null when the line <paramref name="failed"/> (its errors are added to
+        /// <paramref name="errors"/>) or is an all-zero line, which Apskaita5 cannot store and
+        /// which changes no sum.
         /// </summary>
-        public InvoiceItemInfo? Map(RawElement line, bool separateVat, IList<string> errors)
+        public InvoiceItemInfo? Map(RawElement line, bool separateVat, IList<string> errors, out bool failed)
+        {
+            int errorsBefore = errors.Count;
+            bool schemaFailed = false;
+            InvoiceItemInfo? item = Read(line, separateVat, errors, ref schemaFailed);
+            failed = schemaFailed || errors.Count > errorsBefore;
+            return failed ? null : item;
+        }
+
+        private InvoiceItemInfo? Read(RawElement line, bool separateVat, IList<string> errors, ref bool schemaFailed)
         {
             int errorsBefore = errors.Count;
             decimal? subtotalValue = line.Money("subtotal", true, errors);
@@ -89,11 +103,13 @@ namespace Sors.Apskaita5.Import.Mapping
             string? schemaCode = _schemas.Resolve(line.Str("vatclass"), service, vatRate, out schemaError);
             if (schemaError != null)
             {
-                errors.Add(schemaError);
-                SchemaFailed = true;
+                int lines;
+                if (!SchemaErrors.TryGetValue(schemaError, out lines)) errors.Add(schemaError);
+                SchemaErrors[schemaError] = lines + 1;
+                schemaFailed = true;
             }
 
-            if (errors.Count > errorsBefore) return null;
+            if (schemaFailed || errors.Count > errorsBefore) return null;
 
             double amount = 1;
             double unitValue = (double)subtotal;

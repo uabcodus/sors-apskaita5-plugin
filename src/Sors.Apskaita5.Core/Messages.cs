@@ -62,10 +62,12 @@ namespace Sors.Apskaita5.Import
         public const string PartyCodeTooLong = "{0} kodas „{1}“ ilgesnis nei 20 simbolių.";
         public const string PartyVatCodeTooLong = "{0} PVM kodas „{1}“ ilgesnis nei 20 simbolių.";
         public const string PartyNameMissing = "nenurodytas {0} pavadinimas.";
-        /// <summary>A counterparty the plugin makes before the import, so Apskaita5 does not make one per invoice.</summary>
-        public const string CounterpartyNotCreated = "Nepavyko sukurti kontrahento „{0}“ (kodas {1}): {2}";
+        public const string CounterpartyNotCreated = "Apskaita5 neleistų sukurti naujo kontrahento „{0}“ (kodas {1}): {2}";
 
-        public const string CounterpartyNotAllowed = "Faile yra kelios naujo kontrahento „{0}“ (kodas {1}) sąskaitos, o Jūsų Apskaita5 naudotojas neturi teisės kurti kontrahentų. Paprašykite šią teisę turinčio naudotojo sukurti kontrahento kortelę tokiu kodu arba importuoti failą.";
+        public const string CounterpartyNotAllowed = "faile yra kelios naujo kontrahento „{0}“ (kodas {1}) sąskaitos, o Jūsų Apskaita5 naudotojas neturi teisės kurti kontrahentų. Paprašykite šią teisę turinčio naudotojo sukurti kontrahento kortelę tokiu kodu arba importuoti failą.";
+
+        /// <summary>Shown after the import, as Apskaita5's own message counts only the counterparties it created itself.</summary>
+        public const string CounterpartiesCreated = "Prieš importą sors.lt įskiepis įtraukė naujų kontrahentų - {0} (tų, kurių faile yra kelios sąskaitos). Apskaita5 savo pranešime jų neskaičiuoja.";
 
         public const string LineTotalMismatch = "suma su PVM {0} nelygi sumai be PVM {1} ir PVM {2} sumai.";
         public const string LineZeroSumWithVat = "suma be PVM lygi 0, o PVM suma {0}.";
@@ -83,6 +85,9 @@ namespace Sors.Apskaita5.Import
         public const string LineVatSign = "PVM suma {0} ir suma be PVM {1} yra skirtingų ženklų – Apskaita5 tokios eilutės teisingai neįtrauktų.";
         public const string LineVatOutOfRange = "PVM suma {0} skiriasi nuo {1} % nuo {2} ({3}) daugiau nei 10,00 – Apskaita5 tokios eilutės neišsaugos.";
         public const string SchemaNotFound = "nerasta {1} tinkanti PVM deklaravimo schema su mokesčio kodu „{0}“.";
+        public const string SchemaAmbiguous = "mokesčio kodą „{0}“ turi kelios {1} tinkančios PVM deklaravimo schemos: {2}, todėl neaišku, kurią taikyti. Pasirinkite ją importo lango lauke „PVM Schema“ arba pasirūpinkite, kad išorinį kodą (schemos lango laukas „Kodas“) iš jų turėtų tik viena.";
+        /// <summary>Follows a schema error that more than one line has.</summary>
+        public const string SchemaErrorLines = " Tokių eilučių faile: {0}.";
         public const string SchemaNoExternalCode = "PVM deklaravimo schema „{0}“ (mokesčio kodas „{1}“) neturi išorinio kodo, todėl Apskaita5 negali jos priskirti importuojamai eilutei. Įrašykite šiai schemai unikalų išorinį kodą (schemos lango laukas „Kodas“).";
         public const string SchemaHostPicksOther = "PVM deklaravimo schema „{0}“ (mokesčio kodas „{1}“) turi išorinį kodą „{2}“, bet tą patį išorinį kodą turi ir ankstesnė schema „{3}“, skirta {4}; Apskaita5 importuodama paimtų ją. Suteikite PVM schemoms unikalius išorinius kodus.";
         public const string SchemaDefaultMissing = "PVM klasifikatorius (vatclass) nenurodytas, o numatytoji PVM schema nepasirinkta.";

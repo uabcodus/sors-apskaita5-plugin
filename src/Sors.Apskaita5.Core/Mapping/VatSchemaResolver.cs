@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Sors.Apskaita5.Import.Mapping
@@ -29,14 +30,10 @@ namespace Sors.Apskaita5.Import.Mapping
 
             if (!Text.IsBlank(vatClass))
             {
-                string? code = ResolveTaxCode(vatClass.Trim(), service, vatRate, out error);
+                bool ambiguous;
+                string? code = ResolveTaxCode(vatClass.Trim(), service, vatRate, out error, out ambiguous);
                 if (code != null) return code;
-                if (service != null && service.Schema(direction) != null)
-                {
-                    error = null;
-                    return string.Empty;
-                }
-                if (_options.AllowNullVatSchema)
+                if (_options.AllowNullVatSchema || (!ambiguous && ServiceSchemaServes(service, vatClass.Trim())))
                 {
                     error = null;
                     return string.Empty;
@@ -72,9 +69,17 @@ namespace Sors.Apskaita5.Import.Mapping
             return fallback.ExternalCode.Trim();
         }
 
-        private string? ResolveTaxCode(string taxCode, ServiceRecord? service, double vatRate, out string? error)
+        /// <summary>An empty external code makes the host book the service's schema, wrong for a line with another tax code.</summary>
+        private bool ServiceSchemaServes(ServiceRecord? service, string taxCode)
+        {
+            VatSchemaRecord? schema = service == null ? null : service.Schema(_options.Direction);
+            return schema != null && (Text.IsBlank(schema.TaxCode) || Text.EqualsIgnoreCase(schema.TaxCode, taxCode));
+        }
+
+        private string? ResolveTaxCode(string taxCode, ServiceRecord? service, double vatRate, out string? error, out bool ambiguous)
         {
             error = null;
+            ambiguous = false;
             InvoiceDirection direction = _options.Direction;
 
             var candidates = new List<VatSchemaRecord>();
@@ -93,30 +98,33 @@ namespace Sors.Apskaita5.Import.Mapping
                 }
             }
 
-            // Apskaita5's own schema list has several schemas per tax code and direction (a sale and
-            // a debit note are both PVM1), so the schema the user set up for the service or chose
-            // in the dialog decides between them.
-            VatSchemaRecord? chosen = Preferred(service == null ? null : service.Schema(direction), candidates, vatRate)
-                ?? Preferred(_options.DefaultVatSchema, candidates, vatRate);
-            if (chosen == null)
-            {
-                int bestScore = int.MinValue;
-                foreach (var candidate in candidates)
-                {
-                    int score = Score(candidate, direction, vatRate) * 2 + (HostBooks(candidate) ? 1 : 0);
-                    if (!Text.IsBlank(candidate.ExternalCode)) score += 1000;
-                    if (score > bestScore)
-                    {
-                        chosen = candidate;
-                        bestScore = score;
-                    }
-                }
-            }
-
-            if (chosen == null)
+            if (candidates.Count == 0)
             {
                 error = Messages.F(Messages.SchemaNotFound, taxCode, Messages.ForDirection(direction));
                 return null;
+            }
+
+            candidates = Narrow(candidates, schema => !schema.IsObsolete);
+            candidates = Narrow(candidates, schema => schema.VatRate == vatRate);
+            // Apskaita5's own schema list has several schemas per tax code and direction (a sale and
+            // a debit note are both PVM1), so the schema the user set up for the service or chose
+            // in the dialog decides between them.
+            VatSchemaRecord? chosen = Find(service == null ? null : service.Schema(direction), candidates)
+                ?? Find(_options.DefaultVatSchema, candidates);
+            if (chosen == null)
+            {
+                candidates = Narrow(candidates, schema => !Text.IsBlank(schema.ExternalCode));
+                candidates = Narrow(candidates, schema => schema.TradedType != SchemaTradedType.All);
+                candidates = Narrow(candidates, schema => !schema.VatIsVirtual);
+                if (candidates.Count > 1)
+                {
+                    var names = new List<string>();
+                    foreach (var candidate in candidates) names.Add("„" + candidate.Name + "“");
+                    error = Messages.F(Messages.SchemaAmbiguous, taxCode, Messages.ForDirection(direction), Text.Join(", ", names));
+                    ambiguous = true;
+                    return null;
+                }
+                chosen = candidates[0];
             }
             if (Text.IsBlank(chosen.ExternalCode))
             {
@@ -133,9 +141,16 @@ namespace Sors.Apskaita5.Import.Mapping
             return chosen.ExternalCode.Trim();
         }
 
-        private static VatSchemaRecord? Preferred(VatSchemaRecord? schema, List<VatSchemaRecord> candidates, double vatRate)
+        /// <summary>The schemas the condition holds for, or all of them if it holds for none.</summary>
+        private static List<VatSchemaRecord> Narrow(List<VatSchemaRecord> schemas, Predicate<VatSchemaRecord> condition)
         {
-            if (schema == null || schema.IsObsolete || schema.VatRate != vatRate) return null;
+            List<VatSchemaRecord> matching = schemas.FindAll(condition);
+            return matching.Count > 0 ? matching : schemas;
+        }
+
+        private static VatSchemaRecord? Find(VatSchemaRecord? schema, List<VatSchemaRecord> candidates)
+        {
+            if (schema == null) return null;
             foreach (var candidate in candidates)
             {
                 if (candidate.Id == schema.Id) return candidate;
@@ -147,16 +162,6 @@ namespace Sors.Apskaita5.Import.Mapping
         {
             VatSchemaRecord? booked = _lookups.HostSchemaForExternalCode(schema.ExternalCode);
             return booked == null || booked.Id == schema.Id;
-        }
-
-        private static int Score(VatSchemaRecord schema, InvoiceDirection direction, double vatRate)
-        {
-            int score = 0;
-            if (!schema.IsObsolete) score += 8;
-            if (schema.TradedType != SchemaTradedType.All && schema.Fits(direction)) score += 4;
-            if (schema.VatRate == vatRate) score += 2;
-            if (!schema.VatIsVirtual) score += 1;
-            return score;
         }
     }
 }

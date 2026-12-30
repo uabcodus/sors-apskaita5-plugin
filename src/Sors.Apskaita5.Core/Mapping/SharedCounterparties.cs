@@ -16,8 +16,9 @@ namespace Sors.Apskaita5.Import.Mapping
     internal static class SharedCounterparties
     {
         /// <param name="isKnown">Whether Apskaita5 already holds a counterparty under the code.</param>
+        /// <param name="minInvoices">1 selects every new counterparty.</param>
         /// <returns>The first invoice's counterparty for each such code, in file order.</returns>
-        public static List<ClientInfo> Select(IEnumerable<InvoiceInfo.InvoiceInfo> invoices, Func<string, bool> isKnown)
+        public static List<ClientInfo> Select(IEnumerable<InvoiceInfo.InvoiceInfo> invoices, Func<string, bool> isKnown, int minInvoices = 2)
         {
             if (invoices == null) throw new ArgumentNullException("invoices");
             if (isKnown == null) throw new ArgumentNullException("isKnown");
@@ -46,7 +47,7 @@ namespace Sors.Apskaita5.Import.Mapping
             var shared = new List<ClientInfo>();
             foreach (string code in order)
             {
-                if (counts[code] > 1 && !isKnown(code)) shared.Add(firstByCode[code]);
+                if (counts[code] >= minInvoices && !isKnown(code)) shared.Add(firstByCode[code]);
             }
             return shared;
         }

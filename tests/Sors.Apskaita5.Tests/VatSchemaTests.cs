@@ -148,6 +148,100 @@ public class VatSchemaTests
     }
 
     [Fact]
+    public void Refuses_to_guess_between_schemas_the_user_did_not_choose_from()
+    {
+        // The debit note schema used to win here, being first in the list.
+        var lookups = BundledPvm1(id => "X" + id);
+        var options = Options(InvoiceDirection.Sale);
+        options.DefaultVatSchema = null;
+
+        Assert.Contains("1-a eilutė: mokesčio kodą „PVM1“ turi kelios pardavimams tinkančios PVM deklaravimo schemos: „Debetinė sąskaita“, „Pardavimas, PVM 21%“, todėl neaišku, kurią taikyti. Pasirinkite ją importo lango lauke „PVM Schema“",
+            ImportFails(Doc.File(Doc.Sale()), InvoiceDirection.Sale, options, lookups).Message);
+
+        options.AllowNullVatSchema = true;
+        Assert.Equal(string.Empty, SchemaOf(InvoiceDirection.Sale, lookups, "PVM1", options));
+    }
+
+    [Theory]
+    [InlineData(InvoiceDirection.Purchase, 106)]
+    [InlineData(InvoiceDirection.Sale, 105)]
+    public void An_external_code_on_only_one_of_the_schemas_settles_which_to_use(InvoiceDirection direction, int schemaId)
+    {
+        var lookups = BundledPvm1(id => id == schemaId ? "IMPORT" : "");
+        var options = Options(direction);
+        options.DefaultVatSchema = null;
+
+        Assert.Equal("IMPORT", SchemaOf(direction, lookups, "PVM1", options));
+    }
+
+    [Fact]
+    public void Obsolete_other_rate_and_all_purpose_schemas_do_not_make_the_choice_unclear()
+    {
+        var lookups = Lookups();
+        lookups.VatSchemas.Insert(0, new VatSchemaRecord { Id = 10, Name = "Bendra", TaxCode = "PVM1", ExternalCode = "A-PVM1", TradedType = SchemaTradedType.All, VatRate = 21 });
+        lookups.VatSchemas.Insert(0, new VatSchemaRecord { Id = 11, Name = "Pirkimas 9", TaxCode = "PVM1", ExternalCode = "P9", TradedType = SchemaTradedType.Purchases, VatRate = 9 });
+        lookups.VatSchemas.Insert(0, new VatSchemaRecord { Id = 12, Name = "Senas", TaxCode = "PVM1", ExternalCode = "OLD", TradedType = SchemaTradedType.Purchases, VatRate = 21, IsObsolete = true });
+        lookups.VatSchemas.Insert(0, new VatSchemaRecord { Id = 13, Name = "Virtuali", TaxCode = "PVM1", ExternalCode = "VIRT", TradedType = SchemaTradedType.Purchases, VatRate = 21, VatIsVirtual = true });
+        var options = Options(InvoiceDirection.Purchase);
+        options.DefaultVatSchema = null;
+
+        Assert.Equal("P-PVM1", SchemaOf(InvoiceDirection.Purchase, lookups, "PVM1", options));
+    }
+
+    [Fact]
+    public void A_schema_of_another_rate_does_not_stand_in_for_one_without_an_external_code()
+    {
+        var lookups = Lookups();
+        lookups.VatSchemas.Add(new VatSchemaRecord { Id = 40, Name = "Pirkimas 5", TaxCode = "PVM77", ExternalCode = "P5", TradedType = SchemaTradedType.Purchases, VatRate = 5 });
+        lookups.VatSchemas.Add(new VatSchemaRecord { Id = 41, Name = "Pirkimas 21", TaxCode = "PVM77", TradedType = SchemaTradedType.Purchases, VatRate = 21 });
+
+        Assert.Contains("schema „Pirkimas 21“ (mokesčio kodas „PVM77“) neturi išorinio kodo",
+            ImportFails(Doc.File(Doc.Purchase().LineSet("vatclass", "PVM77")), InvoiceDirection.Purchase, lookups: lookups).Message);
+    }
+
+    [Fact]
+    public void The_dialog_schema_decides_even_when_no_schema_has_the_lines_rate()
+    {
+        var lookups = Lookups();
+        lookups.VatSchemas.Add(new VatSchemaRecord { Id = 40, Name = "Pirkimas 5", TaxCode = "PVM77", ExternalCode = "P5", TradedType = SchemaTradedType.Purchases, VatRate = 5 });
+        lookups.VatSchemas.Add(new VatSchemaRecord { Id = 41, Name = "Pirkimas 9", TaxCode = "PVM77", ExternalCode = "P9", TradedType = SchemaTradedType.Purchases, VatRate = 9 });
+
+        Assert.Contains("„Pirkimas 5“, „Pirkimas 9“, todėl neaišku",
+            ImportFails(Doc.File(Doc.Purchase().LineSet("vatclass", "PVM77")), InvoiceDirection.Purchase, lookups: lookups).Message);
+        Assert.Equal("P9", SchemaOf(InvoiceDirection.Purchase, lookups, "PVM77", WithDefault(InvoiceDirection.Purchase, lookups, 41)));
+    }
+
+    [Fact]
+    public void A_service_schema_with_another_tax_code_is_not_booked_for_a_line_whose_code_has_no_schema()
+    {
+        var lookups = Lookups();
+        var doc = Doc.File(Doc.Purchase().LineSet("code", "KONS").LineSet("vatclass", "PVM99"));
+        Assert.Contains("nerasta įsigijimams tinkanti PVM deklaravimo schema su mokesčio kodu „PVM99“.",
+            ImportFails(doc, InvoiceDirection.Purchase, lookups: lookups).Message);
+
+        lookups.Services.Insert(0, new ServiceRecord
+        {
+            Code = "SENA", NameShort = "Sena", AccountPurchase = 6110,
+            SchemaPurchase = new VatSchemaRecord { Id = 50, Name = "Be mokesčio kodo", TradedType = SchemaTradedType.Purchases, VatRate = 21 }
+        });
+        Assert.Equal(string.Empty, Load(Doc.File(Doc.Purchase().LineSet("code", "SENA").LineSet("vatclass", "PVM99")), InvoiceDirection.Purchase, lookups: lookups)
+            .Single().InvoiceItems.Single().VatDDeclarationSchemaID);
+    }
+
+    [Fact]
+    public void One_schema_setting_that_stops_every_line_is_listed_once_so_other_errors_stay_visible()
+    {
+        var docs = Enumerable.Range(1, 60).Select(i => Doc.Purchase("p-" + i, "AB-" + i).LineSet("vatclass", "PVM99")).ToList();
+        docs.Add(Doc.Purchase("p-61", "AB-61").LineSet("code", "9999"));
+
+        var ex = ImportFails(Doc.File(docs.ToArray()), InvoiceDirection.Purchase);
+
+        Assert.Equal(2, ex.Errors.Count);
+        Assert.EndsWith("Nr. AB-1, Tiekėjas UAB (" + Partner + "): 1-a eilutė: nerasta įsigijimams tinkanti PVM deklaravimo schema su mokesčio kodu „PVM99“. Tokių eilučių faile: 60.", ex.Errors[0]);
+        Assert.Contains("Nr. AB-61", ex.Errors[1]);
+    }
+
+    [Fact]
     public void Refuses_a_schema_that_shares_its_external_code_with_an_earlier_one_of_the_same_direction()
     {
         var lookups = BundledPvm1(_ => "PVM1");

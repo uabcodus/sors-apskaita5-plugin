@@ -19,24 +19,36 @@ namespace Sors.Apskaita5.Plugin
         /// <summary>The value ImportInvoices*Command passes; any that differs from InvoiceInfo.SystemGuid.</summary>
         private const string SystemGuid = "654321";
 
-        public static void Run(List<InvoiceInfo.InvoiceInfo> invoices, InvoiceDirection direction)
+        /// <summary>Rules on the sums, which do not hold for an invoice some of whose lines could not be read.</summary>
+        private static readonly string[] SumProperties =
         {
-            var errors = new List<string>();
+            "Sum", "SumDiscount", "IndirectVatAccount", "IndirectVatCostsAccount", "IndirectVatDeclarationSchema"
+        };
+
+        /// <summary>Adds what Apskaita5 would refuse to each invoice's errors, next to those the file itself has.</summary>
+        public static void Run(List<ReadInvoice> invoices, InvoiceDirection direction)
+        {
             var host = new HostLists();
             Dictionary<string, InvoiceInfoItem> usedNumbers = direction == InvoiceDirection.Sale
-                ? UsedNumbers(invoices) : new Dictionary<string, InvoiceInfoItem>();
+                ? UsedNumbers(invoices.ConvertAll(invoice => invoice.Info)) : new Dictionary<string, InvoiceInfoItem>();
 
-            foreach (InvoiceInfo.InvoiceInfo invoice in invoices)
+            foreach (ReadInvoice invoice in invoices)
             {
                 // the rate is optional in the file and the dialog sets the bank's only later
-                if (invoice.CurrencyRate == 0) invoice.CurrencyRate = 1;
-                foreach (string error in direction == InvoiceDirection.Sale
-                    ? CheckSale(invoice, host, usedNumbers) : CheckPurchase(invoice, host))
+                if (invoice.Info.CurrencyRate == 0) invoice.Info.CurrencyRate = 1;
+                try
                 {
-                    errors.Add(InvoiceImporter.Context(invoice) + ": " + error);
+                    if (direction == InvoiceDirection.Sale) CheckSale(invoice, host, usedNumbers);
+                    else CheckPurchase(invoice, host);
+                }
+                catch (Exception ex)
+                {
+                    // one invoice Apskaita5 cannot even build must not hide the errors of the others
+                    if (invoice.IsComplete)
+                        invoice.Errors.Add(Messages.F(Messages.HostWouldRefuse, ex.GetBaseException().Message));
                 }
             }
-            if (errors.Count > 0) throw new InvoiceImportException(errors);
+            CounterpartyCards.Check(invoices, direction, host.Persons);
         }
 
         /// <summary>Repeats the checks a currency rate can change, once the dialog has set the bank's rates.</summary>
@@ -52,91 +64,96 @@ namespace Sors.Apskaita5.Plugin
                 List<string> found = BaseCurrencyTotals.WorthlessLines(invoice);
                 if (found.Count == 0)
                 {
-                    if (direction == InvoiceDirection.Sale) DraftSale(found, invoice, host);
-                    else DraftPurchase(found, invoice, host);
+                    if (direction == InvoiceDirection.Sale) DraftSale(found, invoice, true, host);
+                    else DraftPurchase(found, invoice, true, host);
                 }
                 foreach (string error in found) errors.Add(InvoiceImporter.Context(invoice) + ": " + error);
             }
             if (errors.Count > 0) throw new InvoiceImportException(errors);
         }
 
-        private static List<string> CheckPurchase(InvoiceInfo.InvoiceInfo invoice, HostLists host)
+        private static void CheckPurchase(ReadInvoice invoice, HostLists host)
         {
-            var errors = new List<string>();
             int id = CommandDocumentIdByExternalId.CanExecuteCommand()
-                ? CommandDocumentIdByExternalId.TheCommand<InvoiceReceived>(invoice.ID) : 0;
+                ? CommandDocumentIdByExternalId.TheCommand<InvoiceReceived>(invoice.Info.ID) : 0;
             if (id > 0)
             {
                 InvoiceReceived existing = InvoiceReceived.GetInvoiceReceived(id);
-                if (!CanReplace(errors, invoice, existing.Type, existing.ChronologyValidator)) return errors;
+                if (IsLocked(invoice, existing.Type, existing.ChronologyValidator)) return;
             }
-            DraftPurchase(errors, invoice, host);
-            return errors;
+            DraftPurchase(invoice.Errors, invoice.Info, invoice.IsComplete, host);
         }
 
-        private static void DraftPurchase(List<string> errors, InvoiceInfo.InvoiceInfo invoice, HostLists host)
+        private static void DraftPurchase(List<string> errors, InvoiceInfo.InvoiceInfo invoice, bool isComplete, HostLists host)
         {
             InvoiceInfo.ClientInfo? newParty = null;
             InvoiceReceived draft = InvoiceReceived.NewInvoiceReceived(invoice, SystemGuid, false,
                 host.Persons, host.Accounts, host.Schemas, host.Services, ref newParty);
-            AddBroken(errors, draft.BrokenRulesCollection, null, newParty != null, "Supplier", "AccountSupplier");
-            foreach (InvoiceReceivedItem item in draft.InvoiceItems) AddBroken(errors, item.BrokenRulesCollection, item.NameInvoice, false);
+            AddBroken(errors, draft.BrokenRulesCollection, isComplete, newParty != null, "Supplier", "AccountSupplier");
+            foreach (InvoiceReceivedItem item in draft.InvoiceItems) AddBroken(errors, item.BrokenRulesCollection, item.NameInvoice);
         }
 
-        private static List<string> CheckSale(InvoiceInfo.InvoiceInfo invoice, HostLists host,
-            Dictionary<string, InvoiceInfoItem> usedNumbers)
+        private static void CheckSale(ReadInvoice invoice, HostLists host, Dictionary<string, InvoiceInfoItem> usedNumbers)
         {
-            var errors = new List<string>();
             int id = CommandDocumentIdByExternalId.CanExecuteCommand()
-                ? CommandDocumentIdByExternalId.TheCommand<InvoiceMade>(invoice.ID) : 0;
+                ? CommandDocumentIdByExternalId.TheCommand<InvoiceMade>(invoice.Info.ID) : 0;
 
             InvoiceInfoItem? other;
-            if (usedNumbers.TryGetValue(NumberKey(invoice.Serial + invoice.FullNumber, invoice.Date), out other)
-                && other.ID != id && IsOtherWithNumber(InvoiceMade.GetInvoiceMade(other.ID), invoice))
+            string number = invoice.Info.Serial + invoice.Info.FullNumber;
+            if (usedNumbers.TryGetValue(NumberKey(number, invoice.Info.Date), out other)
+                && other.ID != id && IsOtherWithNumber(InvoiceMade.GetInvoiceMade(other.ID), invoice.Info))
             {
-                errors.Add(Messages.F(Messages.NumberAlreadyUsed, invoice.Serial + invoice.FullNumber,
+                invoice.Errors.Add(Messages.F(Messages.NumberAlreadyUsed, number,
                     other.Date.ToString("yyyy-MM-dd"), other.PersonName));
             }
             if (id > 0)
             {
                 InvoiceMade existing = InvoiceMade.GetInvoiceMade(id);
-                if (!CanReplace(errors, invoice, existing.Type, existing.ChronologyValidator)) return errors;
+                if (IsLocked(invoice, existing.Type, existing.ChronologyValidator)) return;
             }
-            DraftSale(errors, invoice, host);
-            return errors;
+            DraftSale(invoice.Errors, invoice.Info, invoice.IsComplete, host);
         }
 
-        private static void DraftSale(List<string> errors, InvoiceInfo.InvoiceInfo invoice, HostLists host)
+        private static void DraftSale(List<string> errors, InvoiceInfo.InvoiceInfo invoice, bool isComplete, HostLists host)
         {
             InvoiceInfo.ClientInfo? newParty = null;
             InvoiceMade draft = InvoiceMade.NewInvoiceMade(invoice, SystemGuid, false,
                 host.Persons, host.Accounts, host.Schemas, host.Services, ref newParty);
-            AddBroken(errors, draft.BrokenRulesCollection, null, newParty != null, "Payer", "AccountPayer");
-            foreach (InvoiceMadeItem item in draft.InvoiceItems) AddBroken(errors, item.BrokenRulesCollection, item.NameInvoice, false);
+            AddBroken(errors, draft.BrokenRulesCollection, isComplete, newParty != null, "Payer", "AccountPayer");
+            foreach (InvoiceMadeItem item in draft.InvoiceItems) AddBroken(errors, item.BrokenRulesCollection, item.NameInvoice);
         }
 
-        private static bool CanReplace(List<string> errors, InvoiceInfo.InvoiceInfo invoice, InvoiceType existingType,
-            IChronologicValidator existingLimits)
+        private static bool IsLocked(ReadInvoice invoice, InvoiceType existingType, IChronologicValidator existingLimits)
         {
             if (!existingLimits.FinancialDataCanChange)
-                errors.Add(Messages.F(Messages.InvoiceIsLocked, existingLimits.FinancialDataCanChangeExplanation.Trim()));
-            else if (invoice.Sum > 0 && existingType == InvoiceType.Credit)
-                errors.Add(Messages.CreditNoteBecameInvoice);
-            else
+            {
+                invoice.Errors.Add(Messages.F(Messages.InvoiceIsLocked, existingLimits.FinancialDataCanChangeExplanation.Trim()));
                 return true;
+            }
+            if (invoice.IsComplete && invoice.Info.Sum > 0 && existingType == InvoiceType.Credit)
+                invoice.Errors.Add(Messages.CreditNoteBecameInvoice);
             return false;
         }
 
         /// <param name="partyIsNew">The import assigns a new counterparty's card only while saving.</param>
-        private static void AddBroken(List<string> errors, BrokenRulesCollection rules, string? line, bool partyIsNew,
+        private static void AddBroken(List<string> errors, BrokenRulesCollection rules, bool isComplete, bool partyIsNew,
             params string[] partyProperties)
         {
             foreach (BrokenRule rule in rules)
             {
                 if (rule.Severity != RuleSeverity.Error) continue;
                 if (partyIsNew && Array.IndexOf(partyProperties, rule.Property) >= 0) continue;
-                errors.Add(line == null ? Messages.F(Messages.HostWouldRefuse, rule.Description)
-                    : Messages.F(Messages.HostWouldRefuseLine, line, rule.Description));
+                if (!isComplete && Array.IndexOf(SumProperties, rule.Property) >= 0) continue;
+                errors.Add(Messages.F(Messages.HostWouldRefuse, rule.Description));
+            }
+        }
+
+        private static void AddBroken(List<string> errors, BrokenRulesCollection lineRules, string line)
+        {
+            foreach (BrokenRule rule in lineRules)
+            {
+                if (rule.Severity == RuleSeverity.Error)
+                    errors.Add(Messages.F(Messages.HostWouldRefuseLine, line, rule.Description));
             }
         }
 

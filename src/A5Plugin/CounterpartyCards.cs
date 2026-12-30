@@ -9,31 +9,45 @@ using Sors.Apskaita5.Import.Mapping;
 namespace Sors.Apskaita5.Plugin
 {
     /// <summary>
-    /// Makes the card of each new counterparty that several invoices in the file share, once, before
-    /// Apskaita5's import runs: the import finds a card by its code, but would otherwise create one
-    /// card per invoice (see <see cref="SharedCounterparties"/>). The card is what the import itself
-    /// would create (Person.NewPersonChild(ClientInfo)), built through the public API. Apskaita5 asks
-    /// "Importuoti?" only after the adapter has read the file, so a card made here stays when the user
-    /// answers no; it is the counterparty the next import of the file needs anyway.
+    /// Makes the card of each new counterparty that several invoices in the file share, once, just
+    /// before Apskaita5's import runs: the import finds a card by its code, but would otherwise create
+    /// one card per invoice (see <see cref="SharedCounterparties"/>). The card is what the import itself
+    /// would create (Person.NewPersonChild(ClientInfo)), built through the public API.
     /// </summary>
     internal static class CounterpartyCards
     {
-        public static void CreateShared(List<InvoiceInfo.InvoiceInfo> invoices, InvoiceDirection direction)
+        /// <summary>Adds what would stop a new counterparty's card to the errors of its first invoice.</summary>
+        public static void Check(List<ReadInvoice> invoices, InvoiceDirection direction, PersonInfoList known)
         {
-            PersonInfoList known = PersonInfoList.GetList();
+            List<InvoiceInfo.InvoiceInfo> infos = invoices.ConvertAll(invoice => invoice.Info);
+            // the import lets a user without the right to create counterparties make the cards it creates itself
+            bool mayCreate = Person.CanAddObject();
 
-            foreach (ClientInfo info in SharedCounterparties.Select(invoices, code => known.GetPersonInfo(code) != null))
+            foreach (ClientInfo info in SharedCounterparties.Select(infos, code => known.GetPersonInfo(code) != null, mayCreate ? 1 : 2))
             {
-                if (!Person.CanAddObject())
-                    throw new InvoiceImportException(Messages.F(Messages.CounterpartyNotAllowed, info.Name, info.Code));
-                Person person = NewCard(info, direction);
-                if (!person.IsValid)
+                string error;
+                if (mayCreate)
                 {
-                    throw new InvoiceImportException(Messages.F(Messages.CounterpartyNotCreated,
-                        info.Name, info.Code, person.GetAllBrokenRules()));
+                    Person person = NewCard(info, direction);
+                    if (person.IsValid) continue;
+                    error = Messages.F(Messages.CounterpartyNotCreated, info.Name, info.Code, person.GetAllBrokenRules());
                 }
-                person.Save();
+                else
+                {
+                    error = Messages.F(Messages.CounterpartyNotAllowed, info.Name, info.Code);
+                }
+                invoices.Find(invoice => ReferenceEquals(invoice.Info.Payer, info))!.Errors.Add(error);
             }
+        }
+
+        /// <returns>How many cards were made.</returns>
+        public static int CreateShared(List<InvoiceInfo.InvoiceInfo> invoices, InvoiceDirection direction)
+        {
+            PersonInfoList.InvalidateCache();
+            PersonInfoList known = PersonInfoList.GetList();
+            List<ClientInfo> shared = SharedCounterparties.Select(invoices, code => known.GetPersonInfo(code) != null);
+            foreach (ClientInfo info in shared) NewCard(info, direction).Save();
+            return shared.Count;
         }
 
         // mirrors Person.Create(ClientInfo) and the flags the import commands set before calling it;

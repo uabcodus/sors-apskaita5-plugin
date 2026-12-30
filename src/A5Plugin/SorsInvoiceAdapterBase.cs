@@ -104,11 +104,10 @@ namespace Sors.Apskaita5.Plugin
                 AllowNullVatSchema = allowNullVatSchema
             };
 
-            List<InvoiceInfo.InvoiceInfo> invoices = InvoiceImporter.Import(dataStream, options, lookups);
             // the import reads the cards straight from the database, so the cached list must too
             PersonInfoList.InvalidateCache();
-            HostChecks.Run(invoices, Direction);
-            CounterpartyCards.CreateShared(invoices, Direction);
+            List<InvoiceInfo.InvoiceInfo> invoices = InvoiceImporter.Import(dataStream, options, lookups,
+                read => HostChecks.Run(read, Direction));
             ImportRun.Follow(invoices, Direction);
             return invoices;
         }
