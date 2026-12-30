@@ -27,12 +27,12 @@ problems:
   VAT account belonged); it now goes to the dialog's VAT account or the service's VAT account.
 - The VAT schema was the first one with the line's tax code, whatever its direction - often the
   sales schema on a purchase. Schemas are now picked by tax code and direction (purchases /
-  sales / both), preferring active, direction-specific schemas whose rate matches.
+  sales / both), and the import stops when it is not clear which one to use.
 - Line name, quantity, unit price and unit are used (ivesk.lt booked every line as 1 × subtotal);
   when Apskaita5's 4-decimal rounding of quantity and unit price cannot reproduce the line sum
   the line falls back to 1 × subtotal.
-- All errors in a file are reported together, each naming the invoice (date, number,
-  counterparty); one bad invoice no longer hides the next.
+- All errors in a file are reported together with what Apskaita5 itself would refuse, each naming
+  the invoice (date, number, counterparty); one bad invoice no longer hides the next.
 - The file is checked against the company code, and an unknown major format version is refused.
 - Sales are supported: the printed number is split into Apskaita5's serial and number.
 
@@ -55,11 +55,13 @@ problems:
   `subtotal` + `vat`. The invoice-level `subtotal`/`vat`/`total` are not checked: Apskaita5
   recomputes the invoice sums from the lines. Negative lines (credit notes) keep a positive quantity and a negative price.
 - **VAT schema**: `vatclass` is matched to the schema's tax code and direction. When several fit,
-  the service's schema, then the dialog's default schema, is used if it is one of them and its
-  rate matches; otherwise the best match. Apskaita5 books the *first* schema with the chosen
+  active schemas with the line's rate come first; of those, the service's schema, then the dialog's
+  "PVM Schema", is used if it is one of them. Otherwise the import takes the only one with an external
+  code, preferring one made for the direction, and stops if more than one is left. Apskaita5 books the *first* schema with the chosen
   schema's external code, so that code must be filled in and unique, else the import stops and
   says so (Apskaita5's bundled schemas come with empty external codes). A line without
-  `vatclass` uses the service's schema, else the dialog's default schema. When the company does
+  `vatclass` uses the service's schema, else the dialog's default schema. A service's schema with
+  another tax code never replaces the line's `vatclass`. When the company does
   not use VAT schemas, unresolved schemas are left empty.
 - **Currency**: `currencyrate` (foreign units per 1 base unit, the ECB convention) is converted to
   Apskaita5's base units per 1 foreign unit (`round(1 / rate, 6)`). Apskaita5's dialog then
@@ -178,11 +180,12 @@ All invoices link to the first copy; the extra copies are empty duplicates that 
 (Apskaita5 reports the code is not unique) until deleted. Every adapter is affected, the bundled
 ivesk.lt one included, since the bug is in the command that saves what an adapter reads.
 
-Since 1.1.0 the plugin works around it: after reading the file, it creates each new counterparty
-that two or more invoices share once, the way the import itself would (`CounterpartyCards`,
-choice of codes in `SharedCounterparties`), so the import finds it by its code. A counterparty on
-a single invoice is still created by Apskaita5. Apskaita5 asks "Importuoti?" only after the
-adapter has read the file, so a counterparty made this way stays when the user answers no.
+Since 1.1.0 the plugin works around it: it creates each new counterparty that two or more invoices
+share once, the way the import itself would (`CounterpartyCards`, choice of codes in
+`SharedCounterparties`), so the import finds it by its code. A counterparty on a single invoice is
+still created by Apskaita5, whose success message counts only those; the plugin reports its own in a
+second message. Since 1.2.1 this happens when the import starts, so answering "Ne" to "Importuoti?"
+leaves no counterparty behind (`ImportRun`).
 
 Cleaning up an earlier import: delete the empty duplicates (the copy the invoices use refuses
 deletion as "naudojamas apskaitoje"). The fix belongs in Apskaita5: add each new code to

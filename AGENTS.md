@@ -9,7 +9,7 @@ explains the design.
 
 ## Status (2026-12-30)
 
-- Code complete, tested on Windows with Apskaita5 (110 unit tests). Results, fixes and open points:
+- Code complete, tested on Windows with Apskaita5 (123 unit tests). Results, fixes and open points:
   `docs/WINDOWS-TEST-RESULTS.md`.
 - Still to test: setup wizard pages, upgrade while Apskaita5 runs, printing, signed binaries.
 - A client test package (0.9.0, unsigned, manual install: `A5Plugin.dll` +
@@ -69,7 +69,7 @@ matter when debugging host behaviour:
   clearly when the company code matches nothing.
 - Invoice header sums are not validated: Apskaita5 recomputes them from the lines.
 - VAT schema: matched by tax code + direction, then the service's or dialog's schema decides between
-  several. Apskaita5 resolves a line's schema by external code, first match, and its bundled schemas
+  several; still several → refused, never guessed. Apskaita5 resolves a line's schema by external code, first match, and its bundled schemas
   have empty external codes, so the plugin refuses empty and ambiguous external codes instead of
   booking a wrong schema. Users must give the schemas unique external codes.
 - Lines: real quantity, unit price, unit and name when Apskaita5's 4-decimal rounding reproduces
@@ -81,7 +81,8 @@ matter when debugging host behaviour:
 
 Two or more invoices for the same *new* counterparty in one file create that person once per
 invoice (the import commands never add to `newPersonCodes`). Since 1.1.0 the plugin creates such a
-person itself, before the import (`CounterpartyCards`).
+person itself, when the import starts (`CounterpartyCards`, called by `ImportRun`), and reports how
+many, as the host's message cannot be changed.
 
 When the first invoice is refused before any SQL ran, the SQLite rollback throws and the transaction
 stays open: everything saved afterwards is lost on exit. `HostChecks` stops such invoices first,

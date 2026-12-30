@@ -1,5 +1,32 @@
 # Windows test results
 
+## 2026-12-30: 1.2.1
+
+Run the same way as 1.2.0 below, with all its cases repeated: OK, 4 more random runs included.
+
+| What | How | Result |
+| --- | --- | --- |
+| Several PVM1 schemas, another tax code's schema in the dialog | Host | OK: refused, naming them; once for 70 invoices, with the file's other error next to it |
+| External code on only one of them; second tax code in the file | Host | OK: each line books its own schema |
+| Service with a schema for another tax code than the line's | Host | OK: refused |
+| File errors together with a closed period, a used number, a credit note that became an invoice | Host, App | OK: one list |
+| Two shared new suppliers and a single one: answer "Ne", then "Taip" | Host, App, also with "Naudoti atskirą procesą" on | OK: nothing left after "Ne"; Apskaita5 reports 1 new counterparty, the plugin 2 |
+
+### Fixed
+
+1. **VAT schema guessed.** When several schemas fitted and neither the service's nor the dialog's was
+   one of them, the first in the list won: for a PVM1 sale "Debetinė sąskaita". Now refused.
+2. **VAT schema of the service** booked without a word when the line's tax code had no usable schema,
+   even if the service's was for another tax code. Now refused.
+3. **Errors in two rounds**: Apskaita5's refusals showed only once the file had no errors. One list now.
+4. **New counterparties missing from the count**, and left behind by a "Ne".
+
+### Open
+
+- An invoice without a usable ID, date, number, counterparty or currency is not looked up in
+  Apskaita5, and a line worth 0.00 at the bank's rate is found only when the import starts if the
+  file has no rate. Their other errors can still come in a second round.
+
 ## 2026-12-30: 1.1.0 and 1.2.0
 
 Windows 11, Apskaita5 2021-03-23, copies of the installed program folder, test companies only.
@@ -42,7 +69,6 @@ Not tested: the setup (unchanged since 1.0.0), printing, signed binaries, a MySQ
 
 - With "Naudoti atskirą procesą gaunant duomenis" on (off by default) the import runs on another
   thread, where the plugin cannot close a transaction left open. The checks stop every known cause.
-- Apskaita5's success message does not count the counterparties the plugin made itself.
 
 ## 2026-12-17: 1.0.0
 
@@ -91,9 +117,6 @@ Windows 11, installed Apskaita5 (2021-03-23), test companies only. Steps refer t
 
 ### Open
 
-- When several schemas fit and neither the service's nor the dialog's schema is one of them, the
-  best match is still taken without a warning. Users should choose the normal sale or purchase
-  schema in the dialog.
 - The 0.9.0 client test package predates these fixes.
 
 ### The bundled ivesk.lt adapter

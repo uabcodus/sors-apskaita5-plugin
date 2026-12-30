@@ -104,11 +104,12 @@ File: 3 sales, numbers `SRS-00042`, `SRS-00043`, `2026/0007`, one buyer who is a
    two purchases for the same new supplier code. After saving, open *Asmenys* and search the code:
    expect **1** row, ticked "Pirkėjas" (sales) or "Tiekėjas" (purchases), with the same name, VAT
    code, address, IBAN, country, currency and default accounts as a person Apskaita5 creates for a
-   single-invoice counterparty; both invoices reference it, and editing it saves.
-4. The same file, answering **no** to "Importuoti?": the shared counterparty exists, no invoice was
-   saved. Importing again: still 1 row.
+   single-invoice counterparty; both invoices reference it, and editing it saves. After Apskaita5's
+   success message a second one gives the number of counterparties the plugin made.
+4. The same file, answering **no** to "Importuoti?": no counterparty and no invoice was saved.
+   Importing again: 1 row.
 5. A shared code that fails Apskaita5's person rules (e.g. a 21-character code edited into the
-   file): the dialog shows "Nepavyko sukurti kontrahento …" and nothing is imported.
+   file): the dialog shows "Apskaita5 neleistų sukurti naujo kontrahento …" and nothing is imported.
 
 ## 10. Lines by service code vs account code
 
@@ -125,7 +126,9 @@ File: 3 sales, numbers `SRS-00042`, `SRS-00043`, `2026/0007`, one buyer who is a
 2. With the bundled schema list (external codes are empty) the import stops with "… neturi
    išorinio kodo … Įrašykite šiai schemai unikalų išorinį kodą". Give the schemas unique external
    codes, choose "Pardavimas, PVM 21%" / "Pirkimas, PVM 21%" in the dialog and import again →
-   those schemas, not the debit or credit note ones.
+   those schemas, not the debit or credit note ones. Choose "Ne PVM objektas" instead → "… turi kelios
+   … tinkančios PVM deklaravimo schemos …", listed once with the number of lines. Leave an external
+   code only on the right PVM1 schema → imports with it, whatever the dialog's schema.
 3. Line without `vatclass` and no service → dialog default schema.
 4. Company that does not use VAT schemas → import succeeds with empty schemas.
 5. Reverse-charge purchase from an EU supplier (vat 0, vatpercent 21) → booked at 0 % (record the
@@ -148,6 +151,7 @@ File: 3 sales, numbers `SRS-00042`, `SRS-00043`, `2026/0007`, one buyer who is a
 2. A sales-only file through the sors.lt purchase adapter → same message plus the hint to tick
    "Išrašytos Sąskaitos".
 3. A file with several errors → one dialog listing every error, each with date, number, counterparty.
+   Include a sale with an unknown line code whose number is already used in Apskaita5 → both listed.
 4. A file with `version="2"` → "Failo formato versija 2 … nepalaikoma".
 
 5. Invoices Apskaita5 would refuse: dated in a closed year, a sales number already used by a manually
