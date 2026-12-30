@@ -1,4 +1,50 @@
-# Windows test results (2026-12-17)
+# Windows test results
+
+## 2026-12-30: 1.1.0 and 1.2.0
+
+Windows 11, Apskaita5 2021-03-23, copies of the installed program folder, test companies only.
+
+- **App**: the running program from such a copy, its real import dialog, live currency rates.
+- **Host**: Apskaita5's DLLs, going through the dialog's steps, with every stored line, sum, account,
+  schema, partner and journal entry compared with the file.
+
+| What | How | 1.1.0 | 1.2.0 |
+| --- | --- | --- | --- |
+| 59 invoices, 31 new suppliers | Host | OK: 31 cards (1.0.0: 59) | OK |
+| 9 New counterparties, both directions, re-import, answer "no" | Host, App | OK | OK |
+| 3, 4, 5, 7, 10, 11, 12.1, 12.2 | Host, part in App | OK | OK |
+| 8 Foreign currency with VAT | Host, App | **Failed**, fix 2 | OK |
+| 300 random invoices per run, with quantities, discounts, credit notes, 5 currencies | Host | **Failed**, fix 2 | OK, 16 runs |
+| Refused import, then more work | Host, App | **Failed**, fix 1 | OK |
+| The same with "Naudoti atskirą procesą gaunant duomenis" on | Host, App | **Failed** | OK |
+| Closed year, used numbers, restricted users, incomplete cards | Host | **Unclear errors**, fix 3 | OK |
+| 500 invoices, new / re-imported | Host | 1.5-2 s / 2.7-3.5 s | about 2 s / 4-5 s |
+
+Not tested: the setup (unchanged since 1.0.0), printing, signed binaries, a MySQL or web server company.
+
+### Fixed
+
+1. **Work lost after a refused import.** When Apskaita5 refuses the first invoice before running any
+   SQL, its SQLite rollback fails ("Index was out of range") and the transaction stays open. Later
+   imports and entries report success but are gone when the program closes. 1.1.0 made this likelier,
+   as counterparties are no longer created inside that transaction. The plugin now stops what
+   Apskaita5 would refuse, and closes such a transaction if one is left anyway (`ImportRun`).
+2. **Foreign currency invoices with VAT refused.** The dialog converts net, VAT and total separately, so
+   they can differ by a cent (10.00 + 2.10 USD) and the journal entry does not balance. The plugin
+   corrects the total just before the import (`BaseCurrencyTotals`).
+3. **Errors only while saving**, one at a time, wrapped in SQL text, with the new cards already made:
+   closed periods, a sales number already used, a credit note that became an invoice, a card without
+   an account, lines cancelling out, a line worth 0.00 EUR, VAT against the sign of the sum, no right
+   to create counterparties. All are now listed before anything is written (`HostChecks`). When the
+   file has no rate, a line worth 0.00 at the bank's rate is reported when the import starts.
+
+### Open
+
+- With "Naudoti atskirą procesą gaunant duomenis" on (off by default) the import runs on another
+  thread, where the plugin cannot close a transaction left open. The checks stop every known cause.
+- Apskaita5's success message does not count the counterparties the plugin made itself.
+
+## 2026-12-17: 1.0.0
 
 Windows 11, installed Apskaita5 (2021-03-23), test companies only. Steps refer to
 `WINDOWS-TEST-PLAN.md`. How each step was run:
@@ -28,7 +74,7 @@ Windows 11, installed Apskaita5 (2021-03-23), test companies only. Steps refer t
 | 15 Uninstall | Silent | OK on the copy |
 | File from the sors exporter (`feat/apskaita5-sales`) | Host | OK: purchases, USD, receipt, sales, natural person, credit note. A buyer without a code is stored as not real |
 
-## Fixed
+### Fixed
 
 1. **Bundled VAT schemas were unusable.** `PVM_deklaravimo_schemos.xml` imports with tax codes but
    *empty* external codes, not with a shared `PVM1` as assumed earlier. Every line with a
@@ -43,14 +89,14 @@ Windows 11, installed Apskaita5 (2021-03-23), test companies only. Steps refer t
 4. **Installer** did not compile with Inno Setup 6.7 (`MinVersion`), and its file name had four
    version parts instead of three.
 
-## Open
+### Open
 
 - When several schemas fit and neither the service's nor the dialog's schema is one of them, the
   best match is still taken without a warning. Users should choose the normal sale or purchase
   schema in the dialog.
 - The 0.9.0 client test package predates these fixes.
 
-## The bundled ivesk.lt adapter
+### The bundled ivesk.lt adapter
 
 Run on the same files for comparison: purchases only; books the first schema with the tax code,
 even a sales one; puts VAT on the cost account when a default cost account is chosen; drops line

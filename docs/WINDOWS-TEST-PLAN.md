@@ -150,6 +150,13 @@ File: 3 sales, numbers `SRS-00042`, `SRS-00043`, `2026/0007`, one buyer who is a
 3. A file with several errors → one dialog listing every error, each with date, number, counterparty.
 4. A file with `version="2"` → "Failo formato versija 2 … nepalaikoma".
 
+5. Invoices Apskaita5 would refuse: dated in a closed year, a sales number already used by a manually
+   entered invoice, lines cancelling out → listed with date, number and counterparty before
+   "Importuoti?"; no invoice and no counterparty is saved.
+6. A PLN invoice of a known supplier, no `currencyrate`, with a 0.01 line → after "Taip" the error
+   names the line worth 0,00 EUR. Import a good file next, close Apskaita5, open it again: the second
+   file's invoices must be there. Repeat with "Naudoti atskirą procesą gaunant duomenis" ticked.
+
 ## 14. Signed binary (only when built with a certificate)
 
 1. `signtool verify /pa /v artifacts\A5Plugin.dll` and the setup: valid, timestamped.

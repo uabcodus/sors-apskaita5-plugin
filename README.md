@@ -63,8 +63,8 @@ problems:
   not use VAT schemas, unresolved schemas are left empty.
 - **Currency**: `currencyrate` (foreign units per 1 base unit, the ECB convention) is converted to
   Apskaita5's base units per 1 foreign unit (`round(1 / rate, 6)`). Apskaita5's dialog then
-  replaces the rate with the Bank of Lithuania rate for the invoice date anyway, so the file's
-  rate only matters if that download is unavailable. Missing `currency` = base currency (EUR).
+  replaces the rate with the Bank of Lithuania rate for the invoice date (no download, no import), so
+  the file's rate only serves the checks made before that. Missing `currency` = base currency (EUR).
 - **Internal comment**: due date, order number, "Neteikiama ISAF." and "PVM įtrauktas į bendrą
   sumą." notes like ivesk.lt; the file URL is dropped when it does not fit in 255 characters.
 
@@ -187,6 +187,14 @@ adapter has read the file, so a counterparty made this way stays when the user a
 Cleaning up an earlier import: delete the empty duplicates (the copy the invoices use refuses
 deletion as "naudojamas apskaitoje"). The fix belongs in Apskaita5: add each new code to
 `newPersonCodes` in both commands.
+
+## Known Apskaita5 issue: work lost after a refused import
+
+When Apskaita5 (SQLite companies) refuses the first invoice of a file before running any SQL, its
+rollback fails and the transaction stays open: whatever is entered afterwards looks saved but is gone
+when the program closes. Since 1.2.0 the plugin checks what Apskaita5 would refuse before anything is
+written (`HostChecks`) and closes a transaction an import still leaves open (`ImportRun`). If an
+import with an older version failed, restart Apskaita5 and check the entries made after it.
 
 ## Licence
 

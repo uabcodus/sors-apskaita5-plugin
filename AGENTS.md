@@ -7,9 +7,9 @@ XML that the sors SaaS exports (contract: `docs/FORMAT.md`) and adds two adapter
 dialog lists only the adapters of the direction its "Išrašytos Sąskaitos" box selects. README.md
 explains the design.
 
-## Status (2026-12-17)
+## Status (2026-12-30)
 
-- Code complete, tested on Windows with Apskaita5 (89 unit tests). Results, fixes and open points:
+- Code complete, tested on Windows with Apskaita5 (110 unit tests). Results, fixes and open points:
   `docs/WINDOWS-TEST-RESULTS.md`.
 - Still to test: setup wizard pages, upgrade while Apskaita5 runs, printing, signed binaries.
 - A client test package (0.9.0, unsigned, manual install: `A5Plugin.dll` +
@@ -77,11 +77,18 @@ matter when debugging host behaviour:
 - Sales numbers are split into serial (≤10 chars) + number; numbers must end in digits.
 - Currency: Apskaita5 replaces the file's rate with the Bank of Lithuania rate during import.
 
-## Known Apskaita5 bug
+## Known Apskaita5 bugs
 
 Two or more invoices for the same *new* counterparty in one file create that person once per
-invoice (the import commands never add to `newPersonCodes`). Not fixable in the plugin; documented
-for users.
+invoice (the import commands never add to `newPersonCodes`). Since 1.1.0 the plugin creates such a
+person itself, before the import (`CounterpartyCards`).
+
+When the first invoice is refused before any SQL ran, the SQLite rollback throws and the transaction
+stays open: everything saved afterwards is lost on exit. `HostChecks` stops such invoices first,
+`ImportRun` closes the transaction if one is left anyway.
+
+The import dialog converts net, VAT and total to the base currency separately; `ImportRun` makes the
+total match before the import command runs, or the journal entry may not balance.
 
 ## Conventions
 
