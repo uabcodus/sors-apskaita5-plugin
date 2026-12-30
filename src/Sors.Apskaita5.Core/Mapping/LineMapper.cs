@@ -146,6 +146,13 @@ namespace Sors.Apskaita5.Import.Mapping
                 return 0;
             }
 
+            // Apskaita5 flips the VAT of a negative line to negative and books no VAT entry for a negative one
+            if (vat != 0m && Math.Sign(vat) != Math.Sign(subtotal))
+            {
+                errors.Add(Messages.F(Messages.LineVatSign, Messages.Amount(vat), Messages.Amount(subtotal)));
+                return rate;
+            }
+
             double expected = HostRounding.CRound(sum * rate / 100);
             double correction = Math.Floor(HostRounding.CRound((double)vat - expected) * 100);
             if (correction < -MaxCorrectionCents || correction > MaxCorrectionCents)

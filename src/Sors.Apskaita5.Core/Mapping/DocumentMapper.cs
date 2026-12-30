@@ -84,9 +84,14 @@ namespace Sors.Apskaita5.Import.Mapping
                 foreach (string error in lineErrors)
                     errors.Add(Messages.F(Messages.LineContext, i + 1, error));
                 if (line == null) continue;
+                // the bank's rate, which replaces the file's, is not known yet but hardly differs
+                if (rate > 0 && rate != 1 && HostRounding.CRound(line.Sum * rate) == 0)
+                    errors.Add(Messages.F(Messages.LineContext, i + 1,
+                        Messages.F(Messages.LineWorthNothing, Messages.Amount((decimal)line.Sum), currency)));
                 items.Add(line);
             }
             if (items.Count == 0 && errors.Count == errorsBefore) errors.Add(Messages.NoLines);
+            else if (errors.Count == errorsBefore && NetTotal(items) == 0) errors.Add(Messages.ZeroTotal);
 
             if (errors.Count > errorsBefore) return null;
 
@@ -119,6 +124,13 @@ namespace Sors.Apskaita5.Import.Mapping
             SetBaseCurrencyValues(info, rate);
             info.CalculateSubtotals();
             return new MappedDocument(info, split == null ? null : split.UniquenessKey(date.Value));
+        }
+
+        private static double NetTotal(List<InvoiceItemInfo> items)
+        {
+            double total = 0;
+            foreach (InvoiceItemInfo item in items) total = HostRounding.CRound(total + item.Sum);
+            return total;
         }
 
         /// <summary>

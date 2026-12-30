@@ -59,6 +59,8 @@ namespace Sors.Apskaita5.Plugin
             if (vatSchemaLookup == null) throw new ArgumentNullException("vatSchemaLookup");
             if (serviceLookup == null) throw new ArgumentNullException("serviceLookup");
 
+            ImportRun.RequireCleanSession();
+
             var lookups = new ImportLookups();
             var schemas = new Dictionary<int, VatSchemaRecord>();
             foreach (AccountInfo account in accountLookup)
@@ -103,7 +105,11 @@ namespace Sors.Apskaita5.Plugin
             };
 
             List<InvoiceInfo.InvoiceInfo> invoices = InvoiceImporter.Import(dataStream, options, lookups);
+            // the import reads the cards straight from the database, so the cached list must too
+            PersonInfoList.InvalidateCache();
+            HostChecks.Run(invoices, Direction);
             CounterpartyCards.CreateShared(invoices, Direction);
+            ImportRun.Follow(invoices, Direction);
             return invoices;
         }
 

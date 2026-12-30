@@ -20,12 +20,12 @@ namespace Sors.Apskaita5.Plugin
     {
         public static void CreateShared(List<InvoiceInfo.InvoiceInfo> invoices, InvoiceDirection direction)
         {
-            // the import reads the cards straight from the database, so the cached list must too
-            PersonInfoList.InvalidateCache();
             PersonInfoList known = PersonInfoList.GetList();
 
             foreach (ClientInfo info in SharedCounterparties.Select(invoices, code => known.GetPersonInfo(code) != null))
             {
+                if (!Person.CanAddObject())
+                    throw new InvoiceImportException(Messages.F(Messages.CounterpartyNotAllowed, info.Name, info.Code));
                 Person person = NewCard(info, direction);
                 if (!person.IsValid)
                 {

@@ -14,11 +14,13 @@
     <Compile Include="$(CoreSourceDir)**\*.cs" Exclude="$(CoreSourceDir)obj\**;$(CoreSourceDir)bin\**" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
+    <Reference Include="System.Data" />
+    <Reference Include="System.Windows.Forms" />
     <Reference Include="ApskaitaObjects">
       <HintPath>$(ApskaitaLibDir)ApskaitaObjects.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <!-- Person and PersonInfoList derive from Csla types, so creating a counterparty needs it at compile time. -->
+    <!-- Person and PersonInfoList derive from Csla types, so the plugin needs it at compile time. -->
     <Reference Include="Csla">
       <HintPath>$(ApskaitaLibDir)Csla.dll</HintPath>
       <Private>false</Private>

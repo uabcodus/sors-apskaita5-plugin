@@ -46,6 +46,16 @@ namespace Sors.Apskaita5.Import
         public const string InvalidRate = "netinkamas valiutos kursas „{0}“ (turi būti teigiamas skaičius).";
         public const string NoLines = "sąskaitoje nėra nė vienos eilutės su nenuline suma.";
 
+        public const string ZeroTotal = "sąskaitos suma be PVM lygi 0 (eilutės panaikina viena kitą) – Apskaita5 tokios sąskaitos neišsaugo.";
+
+        public const string HostWouldRefuse = "Apskaita5 šios sąskaitos neišsaugotų: {0}";
+        public const string HostWouldRefuseLine = "Apskaita5 eilutės „{0}“ neišsaugotų: {1}";
+        public const string NumberAlreadyUsed = "numeriu {0} Apskaita5 programoje jau yra kita išrašyta sąskaita ({1}, {2}), o dviejų sąskaitų tuo pačiu numeriu ji neleidžia. Jei tai ta pati sąskaita, įvesta ranka ar importuota kitu būdu, prieš importuodami ištrinkite ją iš Apskaita5.";
+        public const string InvoiceIsLocked = "ši sąskaita jau yra Apskaita5 programoje ir jos sumų keisti nebegalima: {0} Tokių sąskaitų iš naujo importuoti nereikia – eksportuokite failą be jų.";
+        public const string CreditNoteBecameInvoice = "ši sąskaita Apskaita5 programoje jau yra kaip kreditinė, o dabar jos suma teigiama; importuodama Apskaita5 kreditinės sąskaitos į paprastą nepakeičia. Ištrinkite ją iš Apskaita5 ir importuokite iš naujo.";
+        /// <summary>Some earlier operation, not this import, broke off; see ImportRun in the plugin.</summary>
+        public const string TransactionLeftOpen = "Ankstesnė Apskaita5 operacija nutrūko ir paliko neužbaigtą įrašymą į duomenų bazę, todėl tai, ką įvedėte po jos, gali būti neišsaugota. Išjunkite ir vėl įjunkite Apskaita5, patikrinkite paskutinius savo įrašus ir tada importuokite.";
+
         public const string PartySupplier = "tiekėjo";
         public const string PartyBuyer = "pirkėjo";
         public const string PartyCodeMissing = "nenurodytas {0} kodas ir identifikatorius.";
@@ -54,6 +64,8 @@ namespace Sors.Apskaita5.Import
         public const string PartyNameMissing = "nenurodytas {0} pavadinimas.";
         /// <summary>A counterparty the plugin makes before the import, so Apskaita5 does not make one per invoice.</summary>
         public const string CounterpartyNotCreated = "Nepavyko sukurti kontrahento „{0}“ (kodas {1}): {2}";
+
+        public const string CounterpartyNotAllowed = "Faile yra kelios naujo kontrahento „{0}“ (kodas {1}) sąskaitos, o Jūsų Apskaita5 naudotojas neturi teisės kurti kontrahentų. Paprašykite šią teisę turinčio naudotojo sukurti kontrahento kortelę tokiu kodu arba importuoti failą.";
 
         public const string LineTotalMismatch = "suma su PVM {0} nelygi sumai be PVM {1} ir PVM {2} sumai.";
         public const string LineZeroSumWithVat = "suma be PVM lygi 0, o PVM suma {0}.";
@@ -65,6 +77,10 @@ namespace Sors.Apskaita5.Import
         public const string LineNegativeRate = "neigiamas PVM tarifas {0}.";
         public const string LineVatNotSeparate = "nurodyta PVM suma {0}, nors <separatevat> yra false (sumos su PVM).";
         public const string LineVatWithZeroRate = "PVM suma {0}, bet PVM tarifas 0 %.";
+        public const string LineWorthNothing = "eilutės suma {0} {1} eurais yra 0,00 – Apskaita5 tokios eilutės neišsaugo.";
+        /// <summary>The same found when the import starts, with the bank's rate, where only the line's name is at hand.</summary>
+        public const string NamedLineWorthNothing = "eilutės „{0}“ suma {1} {2} eurais yra 0,00 – Apskaita5 tokios eilutės neišsaugo.";
+        public const string LineVatSign = "PVM suma {0} ir suma be PVM {1} yra skirtingų ženklų – Apskaita5 tokios eilutės teisingai neįtrauktų.";
         public const string LineVatOutOfRange = "PVM suma {0} skiriasi nuo {1} % nuo {2} ({3}) daugiau nei 10,00 – Apskaita5 tokios eilutės neišsaugos.";
         public const string SchemaNotFound = "nerasta {1} tinkanti PVM deklaravimo schema su mokesčio kodu „{0}“.";
         public const string SchemaNoExternalCode = "PVM deklaravimo schema „{0}“ (mokesčio kodas „{1}“) neturi išorinio kodo, todėl Apskaita5 negali jos priskirti importuojamai eilutei. Įrašykite šiai schemai unikalų išorinį kodą (schemos lango laukas „Kodas“).";

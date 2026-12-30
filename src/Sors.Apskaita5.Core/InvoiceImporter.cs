@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using Sors.Apskaita5.Import.Mapping;
 using Sors.Apskaita5.Import.Parsing;
@@ -146,6 +147,13 @@ namespace Sors.Apskaita5.Import
             string code = document.Str(prefix + "code");
             string party = code.Length > 0 ? name + " (" + code + ")" : name;
             return Messages.F(Messages.DocumentContext, date.Length > 0 ? date : "?", number.Length > 0 ? number : "?", party.Trim());
+        }
+
+        /// <summary>Names a mapped invoice the way errors about the file do.</summary>
+        internal static string Context(InvoiceInfo.InvoiceInfo invoice)
+        {
+            return Messages.F(Messages.DocumentContext, invoice.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                invoice.Serial + invoice.FullNumber, invoice.Payer.Name + " (" + invoice.Payer.Code + ")");
         }
 
         private static string NoMatchMessage(ImportOptions options, List<string> buyers, List<string> sellers, int otherDirection)
